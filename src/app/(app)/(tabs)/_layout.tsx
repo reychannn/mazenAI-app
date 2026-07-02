@@ -33,7 +33,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="ready" options={{ title: 'Get ready', tabBarIcon: tabIcon('shield-checkmark-outline') }} />
       <Tabs.Screen name="messages" options={{ title: 'Messages', tabBarIcon: tabIcon('chatbubble-outline') }} />
       <Tabs.Screen name="vault" options={{ title: 'Vault', tabBarIcon: tabIcon('documents-outline') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tabIcon('person-outline') }} />
+      {/* Profile moved to the top bar (top-right); hidden from the bottom bar but still routable. */}
+      <Tabs.Screen name="profile" options={{ href: null }} />
     </Tabs>
   )
 }

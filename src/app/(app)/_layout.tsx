@@ -2,6 +2,7 @@ import { ActivityIndicator, View } from 'react-native'
 import { Redirect, Stack } from 'expo-router'
 import { useAuth } from '../../auth/AuthProvider'
 import { JourneyProvider } from '../../journey/useJourney'
+import { TopBar } from '../../components/TopBar'
 import { colors } from '../../theme/tokens'
 
 export default function AppLayout() {
@@ -18,7 +19,7 @@ export default function AppLayout() {
 
   return (
     <JourneyProvider>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
+      <Stack screenOptions={{ header: () => <TopBar />, contentStyle: { backgroundColor: colors.paper } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="property/[id]" options={{ presentation: 'card' }} />
         <Stack.Screen name="offer" />

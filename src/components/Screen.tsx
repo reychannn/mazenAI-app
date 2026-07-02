@@ -5,7 +5,7 @@ import { colors, fonts, spacing, type } from '../theme/tokens'
 
 // Standard scrollable screen container. Home uses its own full-bleed layout instead.
 export function Screen({
-  children, edges = ['top'], contentStyle, scroll = true,
+  children, edges = [], contentStyle, scroll = true,
 }: {
   children: ReactNode
   edges?: ('top' | 'bottom' | 'left' | 'right')[]
