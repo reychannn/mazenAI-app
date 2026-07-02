@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PropClose — design north star</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B2540; --ink-2:#14324f; --paper:#FBFAF7; --surface:#FFFFFF;
+    --line:#EAE7DF; --muted:#5B6B7B;
+    --teal:#12B3A6; --teal-600:#0E9488;
+    --amber:#C77D2E; --amber-bg:#FBEFDF; --green:#2F9E6E; --green-bg:#E7F3EC;
+    --radius:14px; --shadow:0 18px 40px -22px rgba(11,37,64,.35);
+    --sans:"Plus Jakarta Sans",system-ui,sans-serif;
+    --serif:"Fraunces",Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--sans);color:var(--ink);background:var(--paper);line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+  a{color:inherit;text-decoration:none}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* ---------- nav ---------- */
+  nav{position:absolute;top:0;left:0;right:0;z-index:5}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:76px}
+  .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;font-size:20px;letter-spacing:-.02em}
+  .brand .mark{width:30px;height:30px;border-radius:9px;background:var(--teal);display:grid;place-items:center;color:var(--ink);font-family:var(--serif);font-weight:600;font-size:18px}
+  .nav-links{display:flex;align-items:center;gap:30px}
+  .nav-links a{color:rgba(255,255,255,.85);font-weight:500;font-size:15px;transition:color .2s}
+  .nav-links a:hover{color:#fff}
+  .btn{font-family:var(--sans);font-weight:600;font-size:15px;border:none;border-radius:10px;padding:11px 20px;cursor:pointer;transition:transform .15s ease,background .2s ease}
+  .btn:active{transform:scale(.98)}
+  .btn-ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25)}
+  .btn-ghost:hover{background:rgba(255,255,255,.2)}
+  .btn-solid{background:var(--teal);color:var(--ink)}
+  .btn-solid:hover{background:#25c4b6}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;min-height:640px;display:flex;align-items:center;overflow:hidden;isolation:isolate}
+  .hero-bg{position:absolute;inset:0;z-index:-2;background:
+      radial-gradient(120% 90% at 78% 8%, #1c5f75 0%, #123a56 45%, #0B2540 100%)}
+  .hero-bg img{width:100%;height:100%;object-fit:cover;opacity:.9}
+  .hero-veil{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(7,26,46,.35) 0%,rgba(7,26,46,.55) 45%,rgba(7,26,46,.82) 100%)}
+  .hero-content{width:100%;text-align:center;padding:120px 0 64px}
+  .eyebrow{color:var(--teal);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:18px}
+  .hero h1{font-family:var(--serif);font-weight:400;color:#fff;font-size:clamp(38px,6vw,68px);line-height:1.04;letter-spacing:-.015em;margin-bottom:20px}
+  .hero h1 em{font-style:italic;color:#8fe3d8}
+  .hero p.sub{color:rgba(255,255,255,.82);font-size:clamp(16px,2vw,19px);max-width:620px;margin:0 auto 40px}
+
+  /* ---------- search bar (the centered piece) ---------- */
+  .search{background:#fff;border-radius:18px;box-shadow:var(--shadow);max-width:760px;margin:0 auto;padding:8px;display:flex;align-items:stretch;gap:6px}
+  .search .field{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px 18px;text-align:left;border-radius:12px;transition:background .2s}
+  .search .field:hover{background:var(--paper)}
+  .search .field + .field{border-left:1px solid var(--line)}
+  .search .field label{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .search .field .val{font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap}
+  .search .field .val.dim{color:#9aa7b2;font-weight:500}
+  .search .go{flex:0 0 auto;align-self:center;background:var(--teal);color:var(--ink);border:none;border-radius:13px;padding:0 26px;height:56px;font-family:var(--sans);font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;gap:9px;transition:background .2s,transform .15s}
+  .search .go:hover{background:#25c4b6}
+  .search .go:active{transform:scale(.98)}
+  .search .go svg{width:18px;height:18px}
+  .chips{display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap}
+  .chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:13.5px;font-weight:500;padding:7px 15px;border-radius:999px;cursor:pointer;transition:background .2s}
+  .chip:hover{background:rgba(255,255,255,.2)}
+
+  /* ---------- listings ---------- */
+  section.listings{padding:70px 0 40px}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:28px;gap:20px;flex-wrap:wrap}
+  .sec-head .k{color:var(--teal-600);font-weight:700;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+  .sec-head h2{font-family:var(--serif);font-weight:400;font-size:34px;letter-spacing:-.01em}
+  .sec-head p{color:var(--muted);font-size:15px;margin-top:4px}
+  .see-all{color:var(--teal-600);font-weight:600;font-size:15px;display:flex;align-items:center;gap:6px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+  .card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+  .card .photo{position:relative;aspect-ratio:16/11;background:#dfe6ea;overflow:hidden}
+  .card .photo img{width:100%;height:100%;object-fit:cover}
+  .badge{position:absolute;top:12px;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;backdrop-filter:blur(6px)}
+  .badge svg{width:12px;height:12px}
+  .badge.flood-warn{right:12px;background:var(--amber-bg);color:#8a5216}
+  .badge.flood-ok{right:12px;background:var(--green-bg);color:#1e6e49}
+  .fit{position:absolute;bottom:12px;right:12px;background:rgba(11,37,64,.92);color:#fff;font-weight:700;font-size:13px;padding:6px 12px;border-radius:10px;display:flex;align-items:baseline;gap:5px}
+  .fit b{color:var(--teal);font-size:16px}
+  .tag{position:absolute;top:12px;left:12px;background:#fff;color:var(--ink);font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;display:flex;align-items:center;gap:5px}
+  .tag svg{width:12px;height:12px;color:var(--teal-600)}
+  .card .body{padding:16px 18px 18px}
+  .card .price{font-size:22px;font-weight:800;letter-spacing:-.02em}
+  .card .addr{font-weight:600;font-size:15.5px;margin-top:4px}
+  .card .area{color:var(--muted);font-size:14px}
+  .card .facts{display:flex;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);color:var(--ink);font-size:14px;font-weight:600}
+  .card .facts span{color:var(--muted);font-weight:500}
+  .card .facts b{font-weight:700}
+
+  /* ---------- journey strip (coastline nod) ---------- */
+  section.journey{padding:24px 0 90px}
+  .jcard{background:var(--ink);border-radius:22px;padding:44px 48px;color:#fff;position:relative;overflow:hidden}
+  .jcard .k{color:var(--teal);font-weight:700;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+  .jcard h2{font-family:var(--serif);font-weight:400;font-size:30px;margin-bottom:6px}
+  .jcard .lede{color:rgba(255,255,255,.7);font-size:15px;max-width:560px;margin-bottom:34px}
+  .route{position:relative;display:flex;justify-content:space-between;align-items:flex-start}
+  .route svg.line{position:absolute;left:0;right:0;top:16px;width:100%;height:40px;z-index:0}
+  .stop{position:relative;z-index:1;text-align:center;flex:1}
+  .stop .dot{width:34px;height:34px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-weight:700;font-size:13px;border:2px solid rgba(255,255,255,.3);background:var(--ink-2)}
+  .stop.done .dot{background:var(--teal);border-color:var(--teal);color:var(--ink)}
+  .stop.now .dot{background:#fff;border-color:#fff;color:var(--ink);box-shadow:0 0 0 5px rgba(18,179,166,.28)}
+  .stop .lbl{font-size:13.5px;font-weight:600}
+  .stop .st{font-size:11.5px;color:rgba(255,255,255,.5);margin-top:2px}
+  .stop.locked .lbl{color:rgba(255,255,255,.55)}
+
+  footer{border-top:1px solid var(--line);padding:34px 0;color:var(--muted);font-size:13.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+  @media (max-width:900px){
+    .nav-links{display:none}
+    .grid{grid-template-columns:1fr;gap:18px}
+    .search{flex-wrap:wrap}
+    .search .field + .field{border-left:none}
+    .search .go{width:100%;margin-top:4px}
+    .route{flex-wrap:wrap;gap:22px 0}
+    .stop{flex:0 0 33%}
+    .route svg.line{display:none}
+    .jcard{padding:32px 24px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-inner">
+    <div class="brand"><span class="mark">P</span> PropClose</div>
+    <div class="nav-links">
+      <a href="#">Buy</a>
+      <a href="#journey">Get ready</a>
+      <a href="#">Experts</a>
+      <a href="#">How it works</a>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <button class="btn btn-ghost">Sign in</button>
+      <button class="btn btn-solid">Start free</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="hero-bg">
+    <img src="https://images.unsplash.com/photo-1535498730771-e735b998cd64?auto=format&fit=crop&w=1900&q=80" alt="Miami skyline at dusk over the water" referrerpolicy="no-referrer">
+  </div>
+  <div class="hero-veil"></div>
+  <div class="wrap hero-content">
+    <div class="eyebrow">Miami-Dade, Florida</div>
+    <h1>Find a home you can<br><em>actually close on.</em></h1>
+    <p class="sub">Homes matched to your situation, flood risk and financing up front. See your real fit before you fall in love.</p>
+
+    <div class="search" role="search">
+      <div class="field">
+        <label>Location</label>
+        <div class="val">Miami-Dade, FL</div>
+      </div>
+      <div class="field">
+        <label>Price</label>
+        <div class="val">Up to $490k</div>
+      </div>
+      <div class="field">
+        <label>Beds</label>
+        <div class="val dim">Any</div>
+      </div>
+      <button class="go" onclick="scrollToListings()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        Search
+      </button>
+    </div>
+
+    <div class="chips">
+      <span class="chip">Condos in Brickell</span>
+      <span class="chip">Low flood risk</span>
+      <span class="chip">Foreign national friendly</span>
+      <span class="chip">Under $500k</span>
+    </div>
+  </div>
+</header>
+
+<section class="listings wrap" id="listings">
+  <div class="sec-head">
+    <div>
+      <div class="k">Matched to your profile</div>
+      <h2>Homes for you</h2>
+      <p>3 of 18 matches in Miami-Dade, sorted by fit</p>
+    </div>
+    <a class="see-all" href="#">See all matches
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+
+  <div class="grid">
+    <article class="card" onclick="return false">
+      <div class="photo">
+        <img src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=900&q=80" alt="Brickell condo" referrerpolicy="no-referrer">
+        <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6 4.5 2.3 7.1-6.3-4.6L5.7 21l2.3-7.1-6-4.5h7.6z"/></svg> Best fit</span>
+        <span class="badge flood-warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/></svg> Flood AE</span>
+        <span class="fit">Fit <b class="num">91</b></span>
+      </div>
+      <div class="body">
+        <div class="price num">$489,000</div>
+        <div class="addr">1450 Brickell Bay Dr #2204</div>
+        <div class="area">Brickell · Miami-Dade</div>
+        <div class="facts"><span>Beds</span> <b class="num">2</b> &nbsp;<span>Baths</span> <b class="num">2</b> &nbsp;<span>Sq ft</span> <b class="num">1,180</b></div>
+      </div>
+    </article>
+
+    <article class="card" onclick="return false">
+      <div class="photo">
+        <img src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=900&q=80" alt="Edgewater condo building" referrerpolicy="no-referrer">
+        <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg> Newer build</span>
+        <span class="badge flood-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/></svg> Low flood</span>
+        <span class="fit">Fit <b class="num">84</b></span>
+      </div>
+      <div class="body">
+        <div class="price num">$465,000</div>
+        <div class="addr">720 NE 26th St #1108</div>
+        <div class="area">Edgewater · Miami-Dade</div>
+        <div class="facts"><span>Beds</span> <b class="num">2</b> &nbsp;<span>Baths</span> <b class="num">2</b> &nbsp;<span>Sq ft</span> <b class="num">1,075</b></div>
+      </div>
+    </article>
+
+    <article class="card" onclick="return false">
+      <div class="photo">
+        <img src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=80" alt="Little Havana townhome" referrerpolicy="no-referrer">
+        <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 10-8 8"/><path d="M12 8v4l3 2"/></svg> Best value</span>
+        <span class="badge flood-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/></svg> Low flood</span>
+        <span class="fit">Fit <b class="num">78</b></span>
+      </div>
+      <div class="body">
+        <div class="price num">$398,000</div>
+        <div class="addr">1330 SW 9th Ave</div>
+        <div class="area">Little Havana · Miami-Dade</div>
+        <div class="facts"><span>Beds</span> <b class="num">3</b> &nbsp;<span>Baths</span> <b class="num">2</b> &nbsp;<span>Sq ft</span> <b class="num">1,340</b></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="journey wrap" id="journey">
+  <div class="jcard">
+    <div class="k">After you choose a home</div>
+    <h2>Your path to the keys</h2>
+    <p class="lede">Browse freely. The moment you pick a property, we map every step to the deed and connect you to the right licensed professional at each one.</p>
+    <div class="route">
+      <svg class="line" viewBox="0 0 1000 40" preserveAspectRatio="none" fill="none">
+        <path d="M40,20 C160,-14 240,54 360,20 C480,-14 560,54 680,20 C800,-14 880,54 960,20"
+              stroke="rgba(255,255,255,.25)" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>
+      </svg>
+      <div class="stop done"><div class="dot">✓</div><div class="lbl">Selected</div><div class="st">done</div></div>
+      <div class="stop now"><div class="dot">2</div><div class="lbl">Get ready</div><div class="st">in progress</div></div>
+      <div class="stop locked"><div class="dot">3</div><div class="lbl">Make an offer</div><div class="st">agent</div></div>
+      <div class="stop locked"><div class="dot">4</div><div class="lbl">Under contract</div><div class="st">title</div></div>
+      <div class="stop locked"><div class="dot">5</div><div class="lbl">Close</div><div class="st">attorney</div></div>
+      <div class="stop locked"><div class="dot">6</div><div class="lbl">Deed recorded</div><div class="st">done</div></div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap">
+  <div>PropClose · Miami-Dade demo</div>
+  <div>Decision support, not legal or financial advice. Every regulated step is completed with a licensed professional.</div>
+</footer>
+
+<script>
+  function scrollToListings(){document.getElementById('listings').scrollIntoView({behavior:'smooth'});}
+</script>
+</body>
+</html>

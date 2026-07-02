@@ -1,0 +1,5 @@
+# Supabase local/project config. project_id is set at `supabase link` time.
+project_id = "evolvv-propclose-poc"
+
+[functions.property-lookup]
+verify_jwt = true
