@@ -1,10 +1,28 @@
 node_modules
-dist
-dist-ssr
-*.local
 .env
 .env.*
 !.env.example
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+*.tsbuildinfo
+
+# Native
+.kotlin/
+*.orig.*
+/ios
+/android
+
+# Metro
+.metro-health-check*
+
+# Misc
 .DS_Store
+*.pem
+npm-debug.*
+
 supabase/.temp
 supabase/.branches

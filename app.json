@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "PropClose AI",
+    "slug": "propclose-ai",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "propclose",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#0B2540",
+      "image": "./assets/images/splash-icon.png",
+      "imageWidth": 120
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.evolvv.propclose"
+    },
+    "android": {
+      "package": "com.evolvv.propclose",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B2540",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B2540",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
