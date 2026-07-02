@@ -132,7 +132,9 @@ export default function HomeTab() {
 
           <View style={styles.list}>
             {shown.map((l) => (
-              <ListingCard key={l.id} listing={l} profile={profile} tag={tags[l.id]} />
+              <View key={l.id} style={styles.gridItem}>
+                <ListingCard listing={l} profile={profile} tag={tags[l.id]} />
+              </View>
             ))}
           </View>
         </View>
@@ -150,8 +152,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   scroll: { paddingBottom: 96 },
 
-  hero: { height: 480, justifyContent: 'center', overflow: 'hidden' },
-  heroContent: { paddingHorizontal: spacing.xl, paddingTop: 72, paddingBottom: spacing['3xl'], alignItems: 'center' },
+  hero: { overflow: 'hidden' },
+  heroContent: { paddingHorizontal: spacing.xl, paddingTop: 56, paddingBottom: spacing['2xl'], alignItems: 'center' },
   eyebrow: {
     fontFamily: fonts.sansBold, fontSize: 13, letterSpacing: 1.8,
     color: colors.teal, marginBottom: spacing.md,
@@ -198,7 +200,8 @@ const styles = StyleSheet.create({
   profilePromptText: { fontFamily: fonts.sans, fontSize: 14, color: colors.inkSoft },
   profilePromptLink: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.teal600, marginTop: 4 },
 
-  list: { gap: spacing['2xl'], marginTop: spacing.xl },
+  list: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: spacing.xl },
+  gridItem: { width: '48%', marginBottom: spacing.lg },
 
   journeySection: { paddingHorizontal: spacing.xl, marginVertical: spacing['2xl'] },
 })

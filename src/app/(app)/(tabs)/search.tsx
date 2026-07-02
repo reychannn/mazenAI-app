@@ -93,7 +93,9 @@ export default function SearchTab() {
       ) : (
         <View style={styles.list}>
           {results.map((l) => (
-            <ListingCard key={l.id} listing={l} profile={profile} tag={tags[l.id]} />
+            <View key={l.id} style={styles.gridItem}>
+              <ListingCard listing={l} profile={profile} tag={tags[l.id]} />
+            </View>
           ))}
         </View>
       )}
@@ -113,5 +115,6 @@ const styles = StyleSheet.create({
   },
   pickerBox: { borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg },
   picker: { color: colors.ink },
-  list: { gap: spacing['2xl'] },
+  list: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  gridItem: { width: '48%', marginBottom: spacing.lg },
 })

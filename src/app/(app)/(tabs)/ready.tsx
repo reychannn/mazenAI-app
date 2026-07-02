@@ -87,23 +87,13 @@ export default function GetReadyTab() {
         </View>
       </View>
 
-      {/* factor buckets */}
+      {/* factor buckets — side by side, compact */}
       <View style={styles.buckets}>
-        <Bucket title="What is possible" tone="ok" count={possible.length}>
-          {possible.map((f, i) => <Factor key={i} title={f.title} detail={f.detail} role={f.handoffRole} />)}
+        <Bucket title="What is possible" tone="ok" count={possible.length} style={styles.bucketCol}>
+          {possible.map((f, i) => <Factor key={i} title={f.title} role={f.handoffRole} />)}
         </Bucket>
-        <Bucket title="Needs attention" tone="warn" count={attention.length}>
-          {attention.map((f, i) => <Factor key={i} title={f.title} detail={f.detail} role={f.handoffRole} />)}
-        </Bucket>
-        <Bucket title="Missing" tone="miss" count={blocking.length}>
-          {blocking.map((g) => (
-            <View key={g.id} style={styles.missItem}>
-              <Text style={styles.missText}>
-                {g.title}
-                {g.resolved ? <Text style={styles.missCheck}> ✓</Text> : null}
-              </Text>
-            </View>
-          ))}
+        <Bucket title="Needs attention" tone="warn" count={attention.length} style={styles.bucketCol}>
+          {attention.map((f, i) => <Factor key={i} title={f.title} role={f.handoffRole} />)}
         </Bucket>
       </View>
 
@@ -175,16 +165,15 @@ export default function GetReadyTab() {
   )
 }
 
-const TONES: Record<'ok' | 'warn' | 'miss', { border: string; bg: string }> = {
+const TONES: Record<'ok' | 'warn', { border: string; bg: string }> = {
   ok: { border: '#c9e6d5', bg: '#eef7f1' },
   warn: { border: '#e7c9a0', bg: '#fdf6ea' },
-  miss: { border: '#e6bdb8', bg: '#fbeeec' },
 }
 
-function Bucket({ title, tone, count, children }: { title: string; tone: 'ok' | 'warn' | 'miss'; count: number; children: ReactNode }) {
+function Bucket({ title, tone, count, children, style }: { title: string; tone: 'ok' | 'warn'; count: number; children: ReactNode; style?: object }) {
   const t = TONES[tone]
   return (
-    <View style={[styles.bucket, { borderColor: t.border, backgroundColor: t.bg }]}>
+    <View style={[styles.bucket, { borderColor: t.border, backgroundColor: t.bg }, style]}>
       <View style={styles.bucketHead}>
         <Text style={styles.bucketTitle}>{title}</Text>
         <Text style={[styles.bucketCount, type.tnum]}>{count}</Text>
@@ -196,12 +185,11 @@ function Bucket({ title, tone, count, children }: { title: string; tone: 'ok' | 
   )
 }
 
-function Factor({ title, detail, role }: { title: string; detail: string; role?: string }) {
+function Factor({ title, role }: { title: string; role?: string }) {
   return (
     <View style={styles.factor}>
       <Text style={styles.factorTitle}>{title}</Text>
-      <Text style={styles.factorDetail}>{detail}</Text>
-      {role ? <Text style={styles.factorRole}>⚖ Confirmed with a {role}</Text> : null}
+      {role ? <Text style={styles.factorRole}>⚖ {role}</Text> : null}
     </View>
   )
 }
@@ -211,20 +199,17 @@ const styles = StyleSheet.create({
   ringText: { flex: 1 },
   ringTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.ink },
   ringBody: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.inkSoft, marginTop: 4 },
-  buckets: { gap: spacing.lg, marginBottom: spacing['2xl'] },
-  bucket: { borderWidth: 1, borderRadius: radius['2xl'], padding: spacing.lg },
+  buckets: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, marginBottom: spacing['2xl'] },
+  bucketCol: { flex: 1 },
+  bucket: { borderWidth: 1, borderRadius: radius['2xl'], padding: spacing.md },
   bucketHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
-  bucketTitle: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.ink },
-  bucketCount: { fontFamily: fonts.sans, fontSize: 14, color: colors.inkSoft },
+  bucketTitle: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.ink },
+  bucketCount: { fontFamily: fonts.sans, fontSize: 13, color: colors.inkSoft },
   bucketBody: { gap: spacing.sm },
-  bucketEmpty: { fontFamily: fonts.sans, fontSize: 14, color: colors.inkFaint },
-  missItem: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 10 },
-  missText: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink },
-  missCheck: { color: colors.teal600 },
-  factor: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md },
-  factorTitle: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.ink },
-  factorDetail: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 17, color: colors.inkSoft, marginTop: 4 },
-  factorRole: { fontFamily: fonts.sans, fontSize: 11, color: colors.teal600, marginTop: 6 },
+  bucketEmpty: { fontFamily: fonts.sans, fontSize: 13, color: colors.inkFaint },
+  factor: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.sm },
+  factorTitle: { fontFamily: fonts.sansSemiBold, fontSize: 13, lineHeight: 17, color: colors.ink },
+  factorRole: { fontFamily: fonts.sans, fontSize: 11, color: colors.teal600, marginTop: 4, textTransform: 'capitalize' },
   sectionTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.ink, marginBottom: spacing.sm },
   sectionSpaced: { marginTop: spacing['3xl'] },
   gapList: { gap: spacing.md },
