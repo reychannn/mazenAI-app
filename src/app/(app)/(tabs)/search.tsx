@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, TextInput, View } from 'react-native'
 import { Picker } from '@react-native-picker/picker'
+import { useLocalSearchParams } from 'expo-router'
 import { Screen, PageHeader } from '../../../components/Screen'
 import { ListingCard } from '../../../components/ListingCard'
 import { EmptyState } from '../../../components/EmptyState'
@@ -31,10 +32,22 @@ export default function SearchTab() {
   const profile = data.profile
   const hasProfile = profileComplete(profile)
 
-  const [q, setQ] = useState('')
-  const [beds, setBeds] = useState('')
-  const [max, setMax] = useState('')
-  const [flood, setFlood] = useState('')
+  // Filters can arrive from the Home hero (Search button) or a Home chip.
+  const params = useLocalSearchParams<{ q?: string; max?: string; beds?: string; area?: string; flood?: string }>()
+  const [q, setQ] = useState(params.q ?? '')
+  const [beds, setBeds] = useState(params.beds ?? '')
+  const [max, setMax] = useState(params.max ?? '')
+  const [flood, setFlood] = useState(params.flood ?? '')
+  const [area, setArea] = useState(params.area ?? '')
+
+  // Re-apply whenever we arrive with a new set of params (Search is a persistent tab).
+  useEffect(() => {
+    setQ(params.q ?? '')
+    setBeds(params.beds ?? '')
+    setMax(params.max ?? '')
+    setFlood(params.flood ?? '')
+    setArea(params.area ?? '')
+  }, [params.q, params.max, params.beds, params.flood, params.area])
 
   const results = useMemo(() => {
     let items = LISTINGS.slice()
@@ -42,11 +55,12 @@ export default function SearchTab() {
       const t = q.toLowerCase()
       items = items.filter((l) => l.address.toLowerCase().includes(t) || l.area.toLowerCase().includes(t))
     }
+    if (area) items = items.filter((l) => l.area.toLowerCase().includes(area.toLowerCase()))
     if (max) items = items.filter((l) => l.price <= Number(max))
     if (beds) items = items.filter((l) => l.beds >= Number(beds))
     if (flood === 'low') items = items.filter((l) => !/^A|^V/.test(l.flood_zone.toUpperCase()))
     return hasProfile ? sortByFit(items, profile) : items
-  }, [q, max, beds, flood, hasProfile, profile])
+  }, [q, area, max, beds, flood, hasProfile, profile])
 
   const tags = useMemo(() => tagsFor(results), [results])
 

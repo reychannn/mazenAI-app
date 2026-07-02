@@ -34,7 +34,12 @@ function tagsFor(items: Listing[]): Record<string, string> {
   return t
 }
 
-const CHIPS = ['Condos in Brickell', 'Low flood risk', 'Under $500k', '2+ beds']
+const CHIPS: { label: string; params: Record<string, string> }[] = [
+  { label: 'Condos in Brickell', params: { area: 'Brickell' } },
+  { label: 'Low flood risk', params: { flood: 'low' } },
+  { label: 'Under $500k', params: { max: '490000' } },
+  { label: '2+ beds', params: { beds: '2' } },
+]
 
 export default function HomeTab() {
   const { data } = useJourney()
@@ -49,7 +54,12 @@ export default function HomeTab() {
   const shown = sorted.slice(0, 6)
   const tags = useMemo(() => tagsFor(sorted), [sorted])
 
-  const goSearch = () => router.push('/search')
+  const goSearch = () => {
+    const params: Record<string, string> = {}
+    if (price) params.max = price
+    if (beds) params.beds = beds
+    router.push({ pathname: '/search', params })
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -101,8 +111,12 @@ export default function HomeTab() {
             {/* chips */}
             <View style={styles.chips}>
               {CHIPS.map((c) => (
-                <Pressable key={c} onPress={goSearch} style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}>
-                  <Text style={styles.chipText}>{c}</Text>
+                <Pressable
+                  key={c.label}
+                  onPress={() => router.push({ pathname: '/search', params: c.params })}
+                  style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}
+                >
+                  <Text style={styles.chipText}>{c.label}</Text>
                 </Pressable>
               ))}
             </View>
