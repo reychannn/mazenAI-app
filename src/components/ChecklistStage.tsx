@@ -86,7 +86,7 @@ export function ChecklistStage({ stage }: { stage: StageKey }) {
 
       {nextMilestone ? (
         <View style={styles.continue}>
-          <Button onPress={() => router.push(nextMilestone.route)} disabled={!complete}>
+          <Button onPress={() => router.push(nextMilestone.route as never)} disabled={!complete}>
             {complete ? `Continue: ${nextMilestone.label} →` : 'Complete the checklist to continue'}
           </Button>
         </View>

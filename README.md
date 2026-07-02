@@ -9,7 +9,8 @@ county parcel) and everything else seeded.
 > app is preserved on the `web-app` branch. Both share the same Supabase backend.
 
 ## Stack
-- **App:** React Native 0.86 + Expo SDK 57 + Expo Router (file-based) + TypeScript
+- **App:** React Native 0.81 + Expo SDK 54 + Expo Router (file-based) + TypeScript
+  (SDK 54 to match the Expo Go build published on the Play Store)
 - **Styling:** `StyleSheet` with a shared theme (`src/theme/tokens.ts`), Fraunces +
   Plus Jakarta Sans via `@expo-google-fonts`
 - **Backend:** Supabase — Auth (AsyncStorage session), Postgres + RLS, Storage, one
