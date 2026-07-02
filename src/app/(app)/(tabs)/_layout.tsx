@@ -1,13 +1,13 @@
 import { Tabs } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { Platform } from 'react-native'
+import { ColorValue, Platform } from 'react-native'
 import { colors, fonts } from '../../../theme/tokens'
 
 type IconName = keyof typeof Ionicons.glyphMap
 
 function tabIcon(name: IconName) {
-  return ({ color, size }: { color: string; size: number }) => (
-    <Ionicons name={name} size={size ?? 22} color={color} />
+  return ({ color, size }: { color: ColorValue; size: number }) => (
+    <Ionicons name={name} size={size ?? 22} color={color as string} />
   )
 }
 

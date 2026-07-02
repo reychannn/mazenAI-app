@@ -1,11 +1,6 @@
-import { Text } from 'react-native'
-import { Screen } from '../../components/Screen'
+import { ChecklistStage } from '../../components/ChecklistStage'
 
-// Stub — replaced in Phase 4.
-export default function closeScreen() {
-  return (
-    <Screen>
-      <Text>close</Text>
-    </Screen>
-  )
+// The close route uses checklist stage "closing".
+export default function CloseScreen() {
+  return <ChecklistStage stage="closing" />
 }

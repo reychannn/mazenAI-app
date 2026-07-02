@@ -1,69 +1,88 @@
-import { useNavigate } from 'react-router-dom'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useRouter } from 'expo-router'
 import { useJourney } from '../journey/useJourney'
 import { MILESTONES } from '../journey/milestones'
 import type { StageStatus } from '../lib/types'
-
-// The transaction track as a route, not a progress bar (north-star journey strip).
-// A dark navy card with a dashed coastline path and six stops. Reflects real
-// milestone status in transaction mode; shows an honest preview while browsing.
+import { colors, fonts, radius, spacing } from '../theme/tokens'
 
 const HINT: Record<string, string> = {
   selected: 'start here', get_ready: 'readiness', offer: 'agent',
   contract: 'title', close: 'attorney', deed: 'recorded',
 }
 
+// The transaction track as a route, not a progress bar. Dark navy card with six
+// stops. Reflects real milestone status in transaction mode; honest preview while browsing.
 export function JourneyRoute({ compact = false }: { compact?: boolean }) {
   const { mode, milestoneStatus } = useJourney()
-  const nav = useNavigate()
+  const router = useRouter()
 
   const statusFor = (key: string, i: number): StageStatus => {
     if (mode === 'transaction') return milestoneStatus(key as never)
-    return i === 0 ? 'active' : 'locked'  // browsing preview: "select a home" is next
+    return i === 0 ? 'active' : 'locked'
   }
 
   return (
-    <div className={`relative overflow-hidden rounded-3xl bg-ink text-white ${compact ? 'px-6 py-5' : 'px-8 py-11 sm:px-12'}`}>
+    <View style={[styles.wrap, compact ? styles.wrapCompact : styles.wrapFull]}>
       {!compact && (
-        <div className="relative z-10 mb-8">
-          <div className="mb-2 text-[12.5px] font-bold uppercase tracking-[0.12em] text-teal">
-            {mode === 'transaction' ? 'Your progress' : 'After you choose a home'}
-          </div>
-          <h2 className="font-display text-[30px] text-white">Your path to the keys</h2>
-          <p className="mt-1.5 max-w-xl text-[15px] text-white/70">
+        <View style={styles.head}>
+          <Text style={styles.eyebrow}>{mode === 'transaction' ? 'YOUR PROGRESS' : 'AFTER YOU CHOOSE A HOME'}</Text>
+          <Text style={styles.title}>Your path to the keys</Text>
+          <Text style={styles.blurb}>
             Browse freely. The moment you pick a property, we map every step to the deed and connect
             you to the right licensed professional at each one.
-          </p>
-        </div>
+          </Text>
+        </View>
       )}
 
-      <div className="relative flex flex-wrap items-start justify-between gap-y-5">
-        {/* dashed coastline line behind the stops (hidden on small screens) */}
-        <svg className="pointer-events-none absolute left-0 right-0 top-3 hidden h-10 w-full sm:block"
-          viewBox="0 0 1000 40" preserveAspectRatio="none" fill="none">
-          <path d="M40,20 C160,-14 240,54 360,20 C480,-14 560,54 680,20 C800,-14 880,54 960,20"
-            stroke="rgba(255,255,255,.25)" strokeWidth="2" strokeDasharray="2 8" strokeLinecap="round" />
-        </svg>
-
+      <View style={styles.stops}>
         {MILESTONES.map((m, i) => {
           const st = statusFor(m.key, i)
-          const dotBase = compact ? 'h-8 w-8 text-xs' : 'h-[34px] w-[34px] text-[13px]'
-          const dotCls =
-            st === 'complete' ? 'bg-teal border-teal text-ink'
-            : st === 'active' ? 'bg-white border-white text-ink shadow-[0_0_0_5px_rgba(18,179,166,0.28)]'
-            : 'bg-ink-2 border-white/30 text-white/80'
           const sub = st === 'complete' ? 'done' : st === 'active' ? 'in progress' : HINT[m.key]
           return (
-            <button key={m.key} onClick={() => nav(m.route)}
-              className="relative z-10 flex flex-1 basis-1/3 flex-col items-center text-center sm:basis-0">
-              <span className={`mb-2.5 grid place-items-center rounded-full border-2 font-bold ${dotBase} ${dotCls}`}>
-                {st === 'complete' ? '✓' : i + 1}
-              </span>
-              <span className={`text-[13.5px] font-semibold ${st === 'locked' ? 'text-white/55' : 'text-white'}`}>{m.label}</span>
-              {!compact && <span className="mt-0.5 text-[11.5px] text-white/50">{sub}</span>}
-            </button>
+            <Pressable key={m.key} onPress={() => router.push(m.route as never)} style={styles.stop}>
+              <View
+                style={[
+                  styles.dot, compact ? styles.dotCompact : styles.dotFull,
+                  st === 'complete' && styles.dotComplete,
+                  st === 'active' && styles.dotActive,
+                  st === 'locked' && styles.dotLocked,
+                ]}
+              >
+                <Text style={[styles.dotText, (st === 'complete' || st === 'active') && styles.dotTextDark]}>
+                  {st === 'complete' ? '✓' : i + 1}
+                </Text>
+              </View>
+              <Text style={[styles.stopLabel, st === 'locked' && styles.stopLabelLocked]} numberOfLines={1}>
+                {m.label}
+              </Text>
+              {!compact && <Text style={styles.stopSub}>{sub}</Text>}
+            </Pressable>
           )
         })}
-      </div>
-    </div>
+      </View>
+    </View>
   )
 }
+
+const styles = StyleSheet.create({
+  wrap: { borderRadius: radius['3xl'], backgroundColor: colors.ink, overflow: 'hidden' },
+  wrapFull: { paddingHorizontal: spacing['2xl'], paddingVertical: spacing['3xl'] },
+  wrapCompact: { paddingHorizontal: spacing.xl, paddingVertical: spacing.lg },
+  head: { marginBottom: spacing['2xl'] },
+  eyebrow: { fontFamily: fonts.sansBold, fontSize: 12, letterSpacing: 1, color: colors.teal, marginBottom: 6 },
+  title: { fontFamily: fonts.display, fontSize: 26, color: colors.white },
+  blurb: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.7)', marginTop: 6 },
+  stops: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg },
+  stop: { width: '33.33%', alignItems: 'center' },
+  dot: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 2, marginBottom: 8 },
+  dotFull: { width: 34, height: 34 },
+  dotCompact: { width: 30, height: 30 },
+  dotComplete: { backgroundColor: colors.teal, borderColor: colors.teal },
+  dotActive: { backgroundColor: colors.white, borderColor: colors.white },
+  dotLocked: { backgroundColor: colors.ink2, borderColor: 'rgba(255,255,255,0.3)' },
+  dotText: { fontFamily: fonts.sansBold, fontSize: 13, color: 'rgba(255,255,255,0.8)' },
+  dotTextDark: { color: colors.ink },
+  stopLabel: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.white, textAlign: 'center' },
+  stopLabelLocked: { color: 'rgba(255,255,255,0.55)' },
+  stopSub: { fontFamily: fonts.sans, fontSize: 11.5, color: 'rgba(255,255,255,0.5)', marginTop: 2, textAlign: 'center' },
+})

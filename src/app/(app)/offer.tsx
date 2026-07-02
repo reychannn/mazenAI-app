@@ -1,11 +1,5 @@
-import { Text } from 'react-native'
-import { Screen } from '../../components/Screen'
+import { ChecklistStage } from '../../components/ChecklistStage'
 
-// Stub — replaced in Phase 4.
-export default function offerScreen() {
-  return (
-    <Screen>
-      <Text>offer</Text>
-    </Screen>
-  )
+export default function OfferScreen() {
+  return <ChecklistStage stage="offer" />
 }
