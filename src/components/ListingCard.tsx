@@ -43,8 +43,8 @@ export function ListingCard({ listing, profile, tag }: { listing: Listing; profi
 
       <View style={styles.body}>
         <Text style={[styles.price, type.tnum]}>{money(listing.price)}</Text>
-        <Text style={styles.address}>{listing.address}</Text>
-        <Text style={styles.area}>{listing.area} · Miami-Dade</Text>
+        <Text style={styles.address} numberOfLines={2}>{listing.address}</Text>
+        <Text style={styles.area} numberOfLines={1}>{listing.area} · Miami-Dade</Text>
         <View style={styles.facts}>
           <Fact label="Beds" value={listing.beds === 0 ? 'Studio' : String(listing.beds)} />
           <Fact label="Baths" value={String(listing.baths)} />
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   fitScore: { fontFamily: fonts.sansBold, fontSize: 13, color: colors.teal },
   body: { padding: 11 },
   price: { fontFamily: fonts.sansExtraBold, fontSize: 17, color: colors.ink, letterSpacing: -0.3 },
-  address: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.ink, marginTop: 3 },
+  address: { fontFamily: fonts.sansSemiBold, fontSize: 13, lineHeight: 17, color: colors.ink, marginTop: 3, minHeight: 34 },
   area: { fontFamily: fonts.sans, fontSize: 11.5, color: colors.inkSoft, marginTop: 1 },
   facts: {
     flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.sm, rowGap: 2, marginTop: 10, paddingTop: 10,

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Picker } from '@react-native-picker/picker'
+import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { Button } from '../../../components/Button'
 import { ListingCard } from '../../../components/ListingCard'
@@ -70,31 +71,27 @@ export default function HomeTab() {
               Homes matched to your situation, flood risk and financing up front. See your real fit before you fall in love.
             </Text>
 
-            {/* search card */}
+            {/* search bar — compact */}
             <View style={styles.searchCard}>
-              <View style={styles.searchField}>
-                <Text style={styles.fieldLabel}>LOCATION</Text>
-                <Text style={styles.fieldValue}>Miami-Dade, FL</Text>
+              <View style={styles.locationBox}>
+                <Ionicons name="location-outline" size={16} color={colors.teal600} />
+                <Text style={styles.locationText}>Miami-Dade, FL</Text>
               </View>
-              <View style={[styles.searchField, styles.fieldBorder]}>
-                <Text style={styles.fieldLabel}>PRICE</Text>
-                <View style={styles.pickerWrap}>
-                  <Picker selectedValue={price} onValueChange={setPrice} style={styles.picker}>
+              <View style={styles.filterRow}>
+                <View style={styles.pickerBox}>
+                  <Picker selectedValue={price} onValueChange={setPrice} style={styles.picker} dropdownIconColor={colors.inkFaint} mode="dropdown">
                     <Picker.Item label="Any price" value="" />
                     <Picker.Item label="Up to $420k" value="420000" />
                     <Picker.Item label="Up to $490k" value="490000" />
                     <Picker.Item label="Up to $600k" value="600000" />
                   </Picker>
                 </View>
-              </View>
-              <View style={[styles.searchField, styles.fieldBorder]}>
-                <Text style={styles.fieldLabel}>BEDS</Text>
-                <View style={styles.pickerWrap}>
-                  <Picker selectedValue={beds} onValueChange={setBeds} style={styles.picker}>
-                    <Picker.Item label="Any" value="" />
-                    <Picker.Item label="1+" value="1" />
-                    <Picker.Item label="2+" value="2" />
-                    <Picker.Item label="3+" value="3" />
+                <View style={styles.pickerBox}>
+                  <Picker selectedValue={beds} onValueChange={setBeds} style={styles.picker} dropdownIconColor={colors.inkFaint} mode="dropdown">
+                    <Picker.Item label="Any beds" value="" />
+                    <Picker.Item label="1+ beds" value="1" />
+                    <Picker.Item label="2+ beds" value="2" />
+                    <Picker.Item label="3+ beds" value="3" />
                   </Picker>
                 </View>
               </View>
@@ -170,13 +167,19 @@ const styles = StyleSheet.create({
 
   searchCard: {
     alignSelf: 'stretch', backgroundColor: colors.white, borderRadius: radius['2xl'],
-    padding: spacing.md, marginTop: spacing['3xl'], gap: spacing.sm, ...cardShadow,
+    padding: spacing.md, marginTop: spacing.xl, gap: spacing.sm, ...cardShadow,
   },
-  searchField: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  fieldBorder: { borderTopWidth: 1, borderTopColor: colors.line },
-  fieldLabel: { fontFamily: fonts.sansBold, fontSize: 11, letterSpacing: 0.6, color: colors.inkSoft },
-  fieldValue: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.ink, marginTop: 2 },
-  pickerWrap: { marginTop: -2 },
+  locationBox: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg,
+    paddingHorizontal: spacing.md, height: 46,
+  },
+  locationText: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.ink },
+  filterRow: { flexDirection: 'row', gap: spacing.sm },
+  pickerBox: {
+    flex: 1, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg,
+    height: 46, justifyContent: 'center', overflow: 'hidden',
+  },
   picker: { color: colors.ink },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm, marginTop: spacing.xl },

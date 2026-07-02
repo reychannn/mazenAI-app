@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { StyleSheet, Text, TextInput, View } from 'react-native'
 import { Picker } from '@react-native-picker/picker'
 import { useRouter } from 'expo-router'
-import { Screen, PageHeader } from '../../../components/Screen'
+import { Screen } from '../../../components/Screen'
 import { Button } from '../../../components/Button'
 import { Pill } from '../../../components/Pill'
 import { useJourney } from '../../../journey/useJourney'
@@ -73,11 +73,15 @@ export default function ProfileScreen() {
 
   return (
     <Screen>
-      <PageHeader
-        title="Your profile"
-        subtitle="Optional, but it powers your Fit score on every home. Answered once, applied everywhere."
-        right={<Button variant="ghost" onPress={() => setF(DEMO)}>Use demo persona</Button>}
-      />
+      <View style={styles.header}>
+        <View style={styles.headerTop}>
+          <Text style={styles.headerTitle}>Your profile</Text>
+          <Button variant="ghost" onPress={() => setF(DEMO)} style={styles.demoBtn}>Use demo persona</Button>
+        </View>
+        <Text style={styles.headerSub}>
+          Optional, but it powers your Fit score on every home. Answered once, applied everywhere.
+        </Text>
+      </View>
 
       {/* Persona read (derived) */}
       <View style={styles.personaCard}>
@@ -277,6 +281,11 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  header: { marginBottom: spacing['2xl'] },
+  headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  headerTitle: { flexShrink: 1, fontFamily: fonts.display, fontSize: 30, lineHeight: 36, color: colors.ink, letterSpacing: -0.4 },
+  demoBtn: { paddingHorizontal: 14, paddingVertical: 9 },
+  headerSub: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 21, color: colors.inkSoft, marginTop: spacing.sm },
   personaCard: {
     ...card,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
