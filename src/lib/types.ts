@@ -47,6 +47,8 @@ export interface PropertyRow {
   lng: number | null
   lookup_json: unknown
   source: string | null
+  deed_recorded?: boolean
+  closed_at?: string | null
 }
 
 export interface Journey {
@@ -60,6 +62,7 @@ export interface Journey {
   financing_pathway: string | null
   report_generated: boolean
   stage_data: Record<string, Record<string, boolean>>
+  primary_experts?: Record<string, string> // role -> expert_id (user's chosen primary)
 }
 
 export interface JourneyStageRow {
@@ -93,6 +96,9 @@ export interface Handoff {
   professional_role: ProfessionalRole
   expert_id: string | null
   status: 'suggested' | 'engaged' | 'complete'
+  // Client-only (not persisted): the call/meeting the buyer scheduled when engaging.
+  scheduled_type?: 'call' | 'meeting'
+  scheduled_at?: string
 }
 
 export interface Expert {
@@ -127,6 +133,7 @@ export interface DocumentRow {
   user_id: string
   journey_id: string | null
   kind: string | null
+  template_key?: string | null   // which gap template this document satisfies (reuse across properties)
   storage_path: string
   filename: string | null
   status: string

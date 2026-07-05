@@ -40,7 +40,7 @@ export default function PropertyDetail() {
     setBusy(true)
     await selectListing(listing)
     setBusy(false)
-    router.push('/ready')
+    router.push('/journey')
   }
 
   return (
@@ -111,7 +111,7 @@ export default function PropertyDetail() {
 
           <View style={styles.cta}>
             {alreadySelected ? (
-              <Button onPress={() => router.push('/ready')}>Continue your journey →</Button>
+              <Button onPress={() => router.push('/journey')}>Continue your journey →</Button>
             ) : (
               <>
                 <Button onPress={select} disabled={busy}>

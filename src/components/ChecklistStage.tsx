@@ -11,17 +11,58 @@ import { CHECKLISTS } from '../journey/requirements'
 import type { StageKey } from '../lib/types'
 import { card, colors, radius, spacing, type } from '../theme/tokens'
 
+// The checklist card + licensed-human handoff for a transaction stage, with no
+// screen chrome. Reused by the standalone ChecklistStage screen and by the Home
+// journey screen's step panel.
+export function ChecklistBody({ stage }: { stage: StageKey }) {
+  const { data, setChecklistItem, milestoneStatus } = useJourney()
+  const milestone = MILESTONES.find((m) => m.checklistStage === stage)!
+  const items = CHECKLISTS[stage] ?? []
+  const state = data.journey?.stage_data?.[stage] ?? {}
+  const locked = milestoneStatus(milestone.key) === 'locked'
+
+  return (
+    <>
+      <View style={styles.checklistCard}>
+        <Text style={styles.checklistTitle}>Checklist</Text>
+        <View style={styles.rows}>
+          {items.map((it) => {
+            const done = state[it.id] === true
+            return (
+              <Pressable
+                key={it.id}
+                disabled={locked}
+                onPress={() => setChecklistItem(stage, it.id, !done)}
+                style={[styles.row, done ? styles.rowDone : styles.rowIdle, locked && styles.rowLocked]}
+              >
+                <View style={[styles.checkbox, done ? styles.checkboxDone : styles.checkboxIdle]}>
+                  {done ? <Text style={styles.checkMark}>✓</Text> : null}
+                </View>
+                <Text style={[styles.rowLabel, done ? styles.rowLabelDone : styles.rowLabelIdle]}>{it.label}</Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      </View>
+
+      {milestone.handoffRole ? (
+        <View style={styles.handoff}>
+          <HandoffCard role={milestone.handoffRole} stage={stage} />
+        </View>
+      ) : null}
+    </>
+  )
+}
+
 // Offer -> Under contract -> Close: a checklist plus the licensed-human handoff.
 // One shared component; Expo Router renders it from three route files.
 export function ChecklistStage({ stage }: { stage: StageKey }) {
-  const { data, setChecklistItem, milestoneStatus, mode } = useJourney()
+  const { milestoneStatus, mode } = useJourney()
   const router = useRouter()
 
   const milestone = MILESTONES.find((m) => m.checklistStage === stage)!
   const idx = MILESTONES.findIndex((m) => m.key === milestone.key)
   const nextMilestone = MILESTONES[idx + 1]
-  const items = CHECKLISTS[stage] ?? []
-  const state = data.journey?.stage_data?.[stage] ?? {}
   const status = milestoneStatus(milestone.key)
   const complete = status === 'complete'
   const locked = status === 'locked'
@@ -56,33 +97,7 @@ export function ChecklistStage({ stage }: { stage: StageKey }) {
         </View>
       ) : null}
 
-      <View style={styles.checklistCard}>
-        <Text style={styles.checklistTitle}>Checklist</Text>
-        <View style={styles.rows}>
-          {items.map((it) => {
-            const done = state[it.id] === true
-            return (
-              <Pressable
-                key={it.id}
-                disabled={locked}
-                onPress={() => setChecklistItem(stage, it.id, !done)}
-                style={[styles.row, done ? styles.rowDone : styles.rowIdle, locked && styles.rowLocked]}
-              >
-                <View style={[styles.checkbox, done ? styles.checkboxDone : styles.checkboxIdle]}>
-                  {done ? <Text style={styles.checkMark}>✓</Text> : null}
-                </View>
-                <Text style={[styles.rowLabel, done ? styles.rowLabelDone : styles.rowLabelIdle]}>{it.label}</Text>
-              </Pressable>
-            )
-          })}
-        </View>
-      </View>
-
-      {milestone.handoffRole ? (
-        <View style={styles.handoff}>
-          <HandoffCard role={milestone.handoffRole} stage={stage} />
-        </View>
-      ) : null}
+      <ChecklistBody stage={stage} />
 
       {nextMilestone ? (
         <View style={styles.continue}>

@@ -9,12 +9,13 @@ import { supabase } from '../../../lib/supabaseClient'
 import { useJourney } from '../../../journey/useJourney'
 import { money } from '../../../lib/api'
 import { complexityBand } from '../../../lib/analysis'
+import { docLabel } from '../../../lib/documents'
 import type { DocumentRow, Service, Expert } from '../../../lib/types'
 import { card, colors, fonts, radius, spacing, type } from '../../../theme/tokens'
 
 // Vault: uploaded documents + the readiness report artifact (iterative_step1 §8).
 export default function VaultScreen() {
-  const { data, experts } = useJourney()
+  const { data, experts, closedProperties } = useJourney()
   const router = useRouter()
   const [docs, setDocs] = useState<DocumentRow[]>([])
   const [services, setServices] = useState<Service[]>([])
@@ -36,11 +37,36 @@ export default function VaultScreen() {
     <Screen>
       <PageHeader title="Vault" subtitle="Your documents and readiness report, in one place." />
 
-      {/* Documents */}
-      <Text style={styles.h3}>Documents</Text>
+      {/* Closed deeds — properties whose journey reached a recorded deed */}
+      {closedProperties.length > 0 ? (
+        <>
+          <Text style={styles.h3}>Closed deeds</Text>
+          <View style={styles.stack}>
+            {closedProperties.map((p) => (
+              <View key={p.id} style={styles.closedCard}>
+                <Text style={styles.closedEmoji}>📜</Text>
+                <View style={styles.closedInfo}>
+                  <Text style={styles.closedAddress}>{p.address}</Text>
+                  <Text style={styles.closedMeta}>
+                    {[p.area, p.price ? money(p.price) : null, p.closed_at ? new Date(p.closed_at).toLocaleDateString() : null]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                </View>
+                <Pill variant="teal">Deed recorded</Pill>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {/* Documents — the running checklist of everything uploaded, reused across
+          properties so the same file is never requested twice. */}
+      <Text style={[styles.h3, closedProperties.length > 0 && styles.h3Top]}>Documents</Text>
       {docs.length === 0 ? (
         <EmptyState icon="⛁" title="Nothing saved yet">
-          Documents you upload while closing your gaps will live here.
+          Documents you upload while closing your gaps will live here, and carry over to your next
+          property automatically.
         </EmptyState>
       ) : (
         <View style={styles.stack}>
@@ -49,11 +75,11 @@ export default function VaultScreen() {
               <View style={styles.docLeft}>
                 <Text style={styles.docIcon}>📄</Text>
                 <View style={styles.docMeta}>
-                  <Text style={styles.docName}>{d.filename ?? d.storage_path.split('/').pop()}</Text>
-                  <Text style={styles.docKind}>{d.kind ?? 'document'}</Text>
+                  <Text style={styles.docName}>{docLabel(d.template_key, d.kind)}</Text>
+                  <Text style={styles.docKind} numberOfLines={1}>{d.filename ?? d.storage_path.split('/').pop()}</Text>
                 </View>
               </View>
-              <Pill variant="good">{d.status}</Pill>
+              <Pill variant="good">Uploaded</Pill>
             </View>
           ))}
         </View>
@@ -65,9 +91,9 @@ export default function VaultScreen() {
         <EmptyState
           icon="📄"
           title="No report yet"
-          action={<Button onPress={() => router.push('/ready')}>Go to Get ready</Button>}
+          action={<Button onPress={() => router.push('/journey?focus=report')}>Go to readiness</Button>}
         >
-          Generate your readiness report from the Get ready step. It assembles your file and the
+          Generate your readiness report from the readiness step. It assembles your file and the
           professionals you engaged.
         </EmptyState>
       ) : (
@@ -154,6 +180,14 @@ const styles = StyleSheet.create({
   h3Top: { marginTop: spacing['3xl'] },
 
   stack: { gap: spacing.sm },
+  closedCard: {
+    ...card, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg,
+    borderLeftWidth: 4, borderLeftColor: colors.teal,
+  },
+  closedEmoji: { fontSize: 22 },
+  closedInfo: { flex: 1 },
+  closedAddress: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.ink },
+  closedMeta: { fontFamily: fonts.sans, fontSize: 12.5, color: colors.inkSoft, marginTop: 2 },
   docCard: {
     ...card,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',

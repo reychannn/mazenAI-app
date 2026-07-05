@@ -29,10 +29,15 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home-outline') }} />
-      <Tabs.Screen name="search" options={{ title: 'Search', tabBarIcon: tabIcon('search-outline') }} />
-      <Tabs.Screen name="ready" options={{ title: 'Get ready', tabBarIcon: tabIcon('shield-checkmark-outline') }} />
+      <Tabs.Screen name="professionals" options={{ title: 'Pros', tabBarIcon: tabIcon('people-outline') }} />
       <Tabs.Screen name="messages" options={{ title: 'Messages', tabBarIcon: tabIcon('chatbubble-outline') }} />
       <Tabs.Screen name="vault" options={{ title: 'Vault', tabBarIcon: tabIcon('documents-outline') }} />
+      {/* Search stays reachable (Home's search bar pushes results here) but is off the
+          bottom bar — the Home screen already owns all search entry points. */}
+      <Tabs.Screen name="search" options={{ href: null }} />
+      {/* Journey lives in the tab group so the bottom bar stays visible while you work
+          through steps; hidden from the bar itself (reached from the Home tracker). */}
+      <Tabs.Screen name="journey" options={{ href: null }} />
       {/* Profile moved to the top bar (top-right); hidden from the bottom bar but still routable. */}
       <Tabs.Screen name="profile" options={{ href: null }} />
     </Tabs>

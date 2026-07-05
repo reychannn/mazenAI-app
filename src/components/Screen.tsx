@@ -1,21 +1,23 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { ScrollView, StyleSheet, Text, View, ViewStyle } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { colors, fonts, spacing, type } from '../theme/tokens'
 
 // Standard scrollable screen container. Home uses its own full-bleed layout instead.
 export function Screen({
-  children, edges = [], contentStyle, scroll = true,
+  children, edges = [], contentStyle, scroll = true, scrollRef,
 }: {
   children: ReactNode
   edges?: ('top' | 'bottom' | 'left' | 'right')[]
   contentStyle?: ViewStyle
   scroll?: boolean
+  scrollRef?: RefObject<ScrollView | null>
 }) {
   return (
     <SafeAreaView style={styles.safe} edges={edges}>
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[styles.content, contentStyle]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}

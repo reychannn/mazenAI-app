@@ -25,7 +25,7 @@ export function ListingCard({ listing, profile, tag }: { listing: Listing; profi
         {tag ? (
           <View style={[styles.badge, styles.tag]}>
             <Text style={styles.tagDiamond}>◆</Text>
-            <Text style={styles.tagText}>{tag}</Text>
+            <Text style={styles.tagText} numberOfLines={1}>{tag}</Text>
           </View>
         ) : null}
         <View style={[styles.badge, styles.flood, { backgroundColor: high ? colors.floodAmberBg : colors.floodGreenBg }]}>
@@ -73,10 +73,11 @@ const styles = StyleSheet.create({
     position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 4,
     borderRadius: radius.full, paddingHorizontal: 8, paddingVertical: 4,
   },
-  tag: { left: 8, top: 8, backgroundColor: colors.white },
+  tag: { left: 8, top: 8, maxWidth: '85%', backgroundColor: colors.white },
   tagDiamond: { color: colors.teal600, fontSize: 10 },
-  tagText: { fontFamily: fonts.sansBold, fontSize: 10.5, color: colors.ink },
-  flood: { right: 8, top: 8 },
+  tagText: { fontFamily: fonts.sansBold, fontSize: 10.5, color: colors.ink, flexShrink: 1 },
+  // Bottom-left so it never collides with the top tag; Fit pill sits bottom-right.
+  flood: { left: 8, bottom: 8 },
   floodText: { fontFamily: fonts.sansBold, fontSize: 10.5 },
   fit: {
     position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', alignItems: 'baseline',

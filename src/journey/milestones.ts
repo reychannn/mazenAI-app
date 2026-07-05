@@ -19,8 +19,8 @@ export interface MilestoneDef {
 }
 
 export const MILESTONES: MilestoneDef[] = [
-  { key: 'selected', label: 'Selected', route: '/ready' },
-  { key: 'get_ready', label: 'Get ready', route: '/ready' },
+  { key: 'selected', label: 'Selected', route: '/journey' },
+  { key: 'get_ready', label: 'Get ready', route: '/journey' },
   { key: 'offer', label: 'Make an offer', route: '/offer', handoffRole: 'agent', handoffLabel: 'a licensed agent', checklistStage: 'offer' },
   { key: 'contract', label: 'Under contract', route: '/contract', handoffRole: 'title', handoffLabel: 'a title company', checklistStage: 'contract' },
   { key: 'close', label: 'Close', route: '/close', handoffRole: 'closing_attorney', handoffLabel: 'a closing attorney', checklistStage: 'closing' },
@@ -29,7 +29,7 @@ export const MILESTONES: MilestoneDef[] = [
 
 export const milestoneByKey = (k: MilestoneKey) => MILESTONES.find((m) => m.key === k)!
 
-function checklistComplete(d: JourneyData, stage: StageKey): boolean {
+export function checklistComplete(d: JourneyData, stage: StageKey): boolean {
   const items = CHECKLISTS[stage] ?? []
   const state = d.journey?.stage_data?.[stage] ?? {}
   return items.length > 0 && items.every((i) => state[i.id] === true)
@@ -92,15 +92,29 @@ export function computeMilestones(d: JourneyData): MilestoneState {
   return { mode: 'transaction', milestones: out, current }
 }
 
+// The four sub-steps inside milestone 2 (get_ready), as individual booleans.
+// Shared by the readiness ring (readinessProgress) and the 9-step tracker (computeSteps).
+export interface ReadinessSteps {
+  analysis: boolean
+  gaps: boolean
+  financing: boolean
+  report: boolean
+}
+
+export function readinessSteps(d: JourneyData): ReadinessSteps {
+  return {
+    analysis: Boolean(d.journey?.analysis_generated),
+    gaps: d.gaps.length > 0 && d.gaps.filter((g) => g.severity === 'blocking' && !g.resolved).length === 0,
+    financing: Boolean(d.journey?.financing_pathway),
+    report: Boolean(d.journey?.report_generated),
+  }
+}
+
 // Readiness sub-progress inside milestone 2 (drives the Get ready ring).
 export function readinessProgress(d: JourneyData): { score: number; band: string } {
-  let steps = 0
-  const total = 4
-  if (d.journey?.analysis_generated) steps++
-  if (d.gaps.length > 0 && d.gaps.filter((g) => g.severity === 'blocking' && !g.resolved).length === 0) steps++
-  if (d.journey?.financing_pathway) steps++
-  if (d.journey?.report_generated) steps++
-  const score = Math.round((steps / total) * 100)
+  const rs = readinessSteps(d)
+  const steps = Number(rs.analysis) + Number(rs.gaps) + Number(rs.financing) + Number(rs.report)
+  const score = Math.round((steps / 4) * 100)
   const band =
     score >= 100 ? 'Ready' : score >= 75 ? 'Nearly ready' : score >= 50 ? 'On track' : score >= 25 ? 'Getting started' : 'Just beginning'
   return { score, band }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Image } from 'expo-image'
@@ -6,9 +6,12 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { Picker } from '@react-native-picker/picker'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Button } from '../../../components/Button'
 import { ListingCard } from '../../../components/ListingCard'
-import { JourneyRoute } from '../../../components/JourneyRoute'
+import { StepTracker } from '../../../components/StepTracker'
+import { ProfileCoachPopup, ProfileBanner } from '../../../components/ProfileNudge'
+import { useAuth } from '../../../auth/AuthProvider'
 import { useJourney } from '../../../journey/useJourney'
 import { profileComplete } from '../../../journey/requirements'
 import { LISTINGS, type Listing } from '../../../lib/listings'
@@ -43,12 +46,31 @@ const CHIPS: { label: string; params: Record<string, string> }[] = [
 
 export default function HomeTab() {
   const { data } = useJourney()
+  const { session } = useAuth()
   const router = useRouter()
   const profile = data.profile
   const hasProfile = profileComplete(profile)
 
   const [price, setPrice] = useState('')
   const [beds, setBeds] = useState('')
+
+  // Profile nudge: a coach popup pointing at the profile icon until the buyer acts,
+  // then a persistent top banner while their profile is still incomplete.
+  const uid = session?.user.id
+  const [coachDismissed, setCoachDismissed] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (!uid) return
+    let active = true
+    AsyncStorage.getItem(`profileCoachDismissed:${uid}`).then((v) => { if (active) setCoachDismissed(v === '1') })
+    return () => { active = false }
+  }, [uid])
+  const dismissCoach = () => {
+    setCoachDismissed(true)
+    if (uid) void AsyncStorage.setItem(`profileCoachDismissed:${uid}`, '1')
+  }
+  const goProfile = () => { dismissCoach(); router.push('/profile') }
+  const showCoach = !hasProfile && coachDismissed === false
+  const showBanner = !hasProfile && coachDismissed === true
 
   const sorted = useMemo(() => sortByFit(LISTINGS, profile), [profile])
   const shown = sorted.slice(0, 6)
@@ -64,6 +86,8 @@ export default function HomeTab() {
   return (
     <SafeAreaView style={styles.safe} edges={[]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        {showBanner ? <ProfileBanner onPress={goProfile} /> : null}
+
         {/* hero */}
         <View style={styles.hero}>
           <Image source={{ uri: HERO_IMG }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
@@ -123,6 +147,11 @@ export default function HomeTab() {
           </View>
         </View>
 
+        {/* journey progress tracker */}
+        <View style={styles.trackerSection}>
+          <StepTracker />
+        </View>
+
         {/* listings */}
         <View style={styles.section}>
           {hasProfile ? <Text style={styles.matchedEyebrow}>MATCHED TO YOUR PROFILE</Text> : null}
@@ -150,11 +179,9 @@ export default function HomeTab() {
           </View>
         </View>
 
-        {/* journey preview */}
-        <View style={styles.journeySection}>
-          <JourneyRoute />
-        </View>
       </ScrollView>
+
+      {showCoach ? <ProfileCoachPopup onFill={goProfile} onDismiss={dismissCoach} /> : null}
     </SafeAreaView>
   )
 }
@@ -220,5 +247,5 @@ const styles = StyleSheet.create({
   list: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: spacing.xl },
   gridItem: { width: '48%', marginBottom: spacing.lg },
 
-  journeySection: { paddingHorizontal: spacing.xl, marginVertical: spacing['2xl'] },
+  trackerSection: { paddingHorizontal: spacing.xl, marginTop: spacing['2xl'] },
 })
