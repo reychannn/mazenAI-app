@@ -26,3 +26,7 @@ npm-debug.*
 
 supabase/.temp
 supabase/.branches
+
+# Documents — markdown + Word. Kept locally, never tracked.
+*.md
+*.docx
