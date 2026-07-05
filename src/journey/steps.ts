@@ -59,7 +59,7 @@ function isDone(key: StepKey, d: JourneyData): boolean {
 }
 
 // Ordered complete/active/locked walk. Before a property is selected only step 1
-// ('select') is active — the whole path previews as locked ahead of it.
+// ('select') is active - the whole path previews as locked ahead of it.
 export function computeSteps(d: JourneyData): ComputedStep[] {
   const out: ComputedStep[] = []
   let unlocked = true

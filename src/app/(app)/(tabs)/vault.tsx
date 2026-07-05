@@ -37,7 +37,7 @@ export default function VaultScreen() {
     <Screen>
       <PageHeader title="Vault" subtitle="Your documents and readiness report, in one place." />
 
-      {/* Closed deeds — properties whose journey reached a recorded deed */}
+      {/* Closed deeds - properties whose journey reached a recorded deed */}
       {closedProperties.length > 0 ? (
         <>
           <Text style={styles.h3}>Closed deeds</Text>
@@ -60,7 +60,7 @@ export default function VaultScreen() {
         </>
       ) : null}
 
-      {/* Documents — the running checklist of everything uploaded, reused across
+      {/* Documents - the running checklist of everything uploaded, reused across
           properties so the same file is never requested twice. */}
       <Text style={[styles.h3, closedProperties.length > 0 && styles.h3Top]}>Documents</Text>
       {docs.length === 0 ? (

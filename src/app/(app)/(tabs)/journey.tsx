@@ -54,7 +54,7 @@ export default function JourneyScreen() {
   const scrollRef = useRef<ScrollView>(null)
   useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }) }, [shownKey])
 
-  // Selecting a new property restarts the journey — clear any parked/reviewing state
+  // Selecting a new property restarts the journey - clear any parked/reviewing state
   // so we don't linger on the previous property's final step.
   const propId = data.property?.id
   const lastProp = useRef(propId)

@@ -1,6 +1,6 @@
 import { Platform, TextStyle, ViewStyle } from 'react-native'
 
-// north-star.html palette — exact values, ported from tailwind.config.js.
+// north-star.html palette - exact values, ported from tailwind.config.js.
 export const colors = {
   ink: '#0B2540',
   ink2: '#14324F',
@@ -24,12 +24,12 @@ export const colors = {
 
 // Font family names registered in the root layout via expo-font.
 export const fonts = {
-  // Fraunces — serif display, for large headings (h1/h2 on web).
+  // Fraunces - serif display, for large headings (h1/h2 on web).
   display: 'Fraunces_400Regular',
   displayMedium: 'Fraunces_500Medium',
   displaySemiBold: 'Fraunces_600SemiBold',
   displayItalic: 'Fraunces_400Regular_Italic',
-  // Plus Jakarta Sans — body + UI.
+  // Plus Jakarta Sans - body + UI.
   sans: 'PlusJakartaSans_400Regular',
   sansMedium: 'PlusJakartaSans_500Medium',
   sansSemiBold: 'PlusJakartaSans_600SemiBold',

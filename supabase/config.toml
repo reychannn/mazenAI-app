@@ -1,5 +1,5 @@
 # Supabase local/project config. project_id is set at `supabase link` time.
+# Supabase is the data plane only (Auth + Postgres + Storage). All agent logic and
+# the property lookup now live in the Python agent service (see backend/). There are
+# no Supabase Edge Functions.
 project_id = "evolvv-propclose-poc"
-
-[functions.property-lookup]
-verify_jwt = true

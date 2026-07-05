@@ -105,7 +105,7 @@ export default function HomeTab() {
               Homes matched to your situation, flood risk and financing up front. See your real fit before you fall in love.
             </Text>
 
-            {/* search bar — compact */}
+            {/* search bar - compact */}
             <View style={styles.searchCard}>
               <View style={styles.locationBox}>
                 <Ionicons name="location-outline" size={16} color={colors.teal600} />

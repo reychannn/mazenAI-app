@@ -42,7 +42,7 @@ export default function ProfessionalsScreen() {
         title="Professionals"
         subtitle={
           from
-            ? `Pick your ${ROLE_LABEL[roleParam as ProfessionalRole]?.toLowerCase() ?? 'professional'} — you'll return to your step.`
+            ? `Pick your ${ROLE_LABEL[roleParam as ProfessionalRole]?.toLowerCase() ?? 'professional'}, then you'll return to your step.`
             : 'Browse licensed professionals and set your primary for each role.'
         }
       />
@@ -85,7 +85,7 @@ export default function ProfessionalsScreen() {
               </View>
               {e.firm ? <Text style={styles.proFirm}>{e.firm}</Text> : null}
               <Text style={styles.proMeta}>
-                {e.rating != null ? <Text style={type.tnum}>{e.rating}</Text> : '—'}
+                {e.rating != null ? <Text style={type.tnum}>{e.rating}</Text> : '-'}
                 {e.reviews != null ? ` (${e.reviews})` : ''}
                 {e.avail ? ` · ${e.avail}` : ''}
                 {e.cost ? ` · ${e.cost}` : ''}

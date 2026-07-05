@@ -8,7 +8,7 @@ interface RingProps {
   size?: number
 }
 
-// Readiness ring — calm circular progress. react-native-svg port of the web Ring.
+// Readiness ring - calm circular progress. react-native-svg port of the web Ring.
 export function Ring({ score, band, size = 140 }: RingProps) {
   const stroke = 11
   const r = (size - stroke) / 2

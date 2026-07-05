@@ -54,7 +54,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   // `dataRef` is the authoritative, synchronously-updated copy of journey state so
   // rapid mutations (e.g. checking several checklist items quickly) always build on
   // the latest state instead of a stale render closure. `applyLocal` updates the ref
-  // first, then triggers the re-render — this is what makes optimistic updates safe.
+  // first, then triggers the re-render - this is what makes optimistic updates safe.
   const dataRef = useRef<JourneyData>(EMPTY)
   const applyLocal = useCallback((updater: (prev: JourneyData) => JourneyData) => {
     const next = updater(dataRef.current)
@@ -119,7 +119,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     [ms],
   )
 
-  // Primary professional per role — chosen in the directory, persisted on the
+  // Primary professional per role - chosen in the directory, persisted on the
   // journey row (user-level; survives resetting the journey for a new property).
   const primaryExperts = (data.journey?.primary_experts ?? {}) as Partial<Record<ProfessionalRole, string>>
   const setPrimaryExpert = (role: ProfessionalRole, expertId: string) => {
@@ -210,7 +210,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
               .eq('id', g.id)
           }
         }
-      } catch { /* documents.template_key may not exist pre-migration — skip reuse */ }
+      } catch { /* documents.template_key may not exist pre-migration - skip reuse */ }
     }
     await supabase.from('journeys').update({ analysis_generated: true, updated_at: nowIso() })
       .eq('id', data.journey.id)

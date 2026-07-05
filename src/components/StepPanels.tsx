@@ -125,7 +125,7 @@ function ReadinessPanel({ step, onContinue, nextLabel }: { step: ComputedStep; o
         <View style={styles.ringText}>
           <Text style={styles.ringTitle}>Everything assessed</Text>
           <Text style={styles.ringBody}>
-            What a lender, insurer, and attorney will look at — assembled in one place so nothing
+            What a lender, insurer, and attorney will look at, assembled in one place so nothing
             surprises you later.
           </Text>
         </View>
@@ -302,7 +302,7 @@ function ReportPanel({ step, onContinue }: { step: ComputedStep; onContinue?: ()
   const canReport = openBlocking === 0 && Boolean(financing) && data.gaps.length > 0
   const generated = data.journey?.report_generated
   const { score, band } = readinessProgress(data)
-  const pathwayName = PATHWAYS.find((p) => p.key === financing)?.name ?? '—'
+  const pathwayName = PATHWAYS.find((p) => p.key === financing)?.name ?? '-'
   const engaged = data.handoffs.filter((h) => h.status === 'engaged' || h.status === 'complete')
   const engagedNames = engaged
     .map((h) => experts.find((e) => e.id === h.expert_id)?.name)

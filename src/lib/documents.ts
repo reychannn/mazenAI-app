@@ -1,5 +1,5 @@
 // Gap templates whose document is about the buyer (not the property), so it can be
-// reused across properties — no need to re-upload for the next home.
+// reused across properties - no need to re-upload for the next home.
 export const REUSABLE_DOC_TEMPLATES = new Set<string>([
   'proof_of_status',
   'preapproval',

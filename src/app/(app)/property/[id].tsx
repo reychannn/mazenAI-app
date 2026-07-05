@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -7,9 +7,13 @@ import { PageHeader, Screen } from '../../../components/Screen'
 import { EmptyState } from '../../../components/EmptyState'
 import { Button } from '../../../components/Button'
 import { Pill } from '../../../components/Pill'
+import { PropertyIntel } from '../../../components/PropertyIntel'
+import { FinanceCard } from '../../../components/FinanceCard'
 import { listingById, floodIsHigh } from '../../../lib/listings'
 import { money } from '../../../lib/api'
+import { estimateFinance, hasAgentApi, lookupProperty } from '../../../lib/agentApi'
 import { computeFit } from '../../../lib/fit'
+import type { FinanceEstimate, LookupResult, PropertyIntelligence } from '../../../lib/types'
 import { card, cardShadow, colors, fonts, radius, spacing, type } from '../../../theme/tokens'
 
 export default function PropertyDetail() {
@@ -18,6 +22,48 @@ export default function PropertyDetail() {
   const { data, selectListing, mode } = useJourney()
   const listing = id ? listingById(id) : undefined
   const [busy, setBusy] = useState(false)
+  const [intel, setIntel] = useState<PropertyIntelligence | undefined>()
+  const [intelLoading, setIntelLoading] = useState(false)
+  const [intelError, setIntelError] = useState<string | undefined>()
+  const [est, setEst] = useState<FinanceEstimate | undefined>()
+  const [estLoading, setEstLoading] = useState(false)
+  const [estError, setEstError] = useState<string | undefined>()
+
+  // Live county intelligence + finance numbers for whichever property is on screen.
+  // Finance is fast (no LLM); the county pull is heavier, so it has its own spinner
+  // and reuses the already-fetched bundle when this property is the selected one.
+  useEffect(() => {
+    if (!listing || !hasAgentApi) return
+    let cancelled = false
+
+    setEstLoading(true)
+    setEstError(undefined)
+    estimateFinance(
+      { price: listing.price, type: listing.type, hoa: listing.hoa, flood_sfha: listing.flood_sfha },
+      (data.profile as Record<string, unknown> | null) ?? null,
+    )
+      .then((r) => !cancelled && setEst(r))
+      .catch((e) => !cancelled && setEstError((e as Error).message))
+      .finally(() => !cancelled && setEstLoading(false))
+
+    const cached = (data.property?.lookup_json as LookupResult | null)?.intelligence
+    const isSelected = mode === 'transaction' && data.property?.address === listing.address
+    if (isSelected && cached) {
+      setIntel(cached)
+    } else {
+      setIntelLoading(true)
+      setIntelError(undefined)
+      lookupProperty(`${listing.address}, ${listing.city}, FL ${listing.zip}`)
+        .then((r) => !cancelled && setIntel(r.intelligence))
+        .catch((e) => !cancelled && setIntelError((e as Error).message))
+        .finally(() => !cancelled && setIntelLoading(false))
+    }
+
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listing?.address])
 
   if (!listing) {
     return (
@@ -108,6 +154,11 @@ export default function PropertyDetail() {
             )}
             <Text style={styles.footnote}>Factors to review with a professional, not conclusions.</Text>
           </View>
+
+          {hasAgentApi ? <FinanceCard est={est} loading={estLoading && !est} error={estError} /> : null}
+          {hasAgentApi ? (
+            <PropertyIntel intel={intel} loading={intelLoading && !intel} error={intelError} />
+          ) : null}
 
           <View style={styles.cta}>
             {alreadySelected ? (

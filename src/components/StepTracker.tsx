@@ -79,7 +79,7 @@ export function StepTracker({
               style={styles.cell}
             >
               <View style={styles.nodeRow}>
-                {/* connector halves — meet at cell boundaries to form one line */}
+                {/* connector halves - meet at cell boundaries to form one line */}
                 {i > 0 && (
                   <View style={[styles.connector, styles.connectorLeft, prevComplete && styles.connectorOn]} />
                 )}
