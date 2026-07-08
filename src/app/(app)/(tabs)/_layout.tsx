@@ -28,18 +28,19 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontFamily: fonts.sansMedium, fontSize: 10.5 },
       }}
     >
+      {/* The autonomous ("Uber") surface is intentionally minimal: pick a property
+          (Home), watch the platform run the deal (Progress), collect the artifacts
+          (Vault). No professional directory, no chat, no manual steps. */}
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home-outline') }} />
-      <Tabs.Screen name="chat" options={{ title: 'PropAI', tabBarIcon: tabIcon('sparkles-outline') }} />
-      <Tabs.Screen name="professionals" options={{ title: 'Pros', tabBarIcon: tabIcon('people-outline') }} />
-      <Tabs.Screen name="messages" options={{ title: 'Messages', tabBarIcon: tabIcon('chatbubble-outline') }} />
+      <Tabs.Screen name="journey" options={{ title: 'Progress', tabBarIcon: tabIcon('pulse-outline') }} />
       <Tabs.Screen name="vault" options={{ title: 'Vault', tabBarIcon: tabIcon('documents-outline') }} />
-      {/* Search stays reachable (Home's search bar pushes results here) but is off the
-          bottom bar - the Home screen already owns all search entry points. */}
+      {/* Search stays reachable (Home's search bar pushes results here) but is off the bar. */}
       <Tabs.Screen name="search" options={{ href: null }} />
-      {/* Journey lives in the tab group so the bottom bar stays visible while you work
-          through steps; hidden from the bar itself (reached from the Home tracker). */}
-      <Tabs.Screen name="journey" options={{ href: null }} />
-      {/* Profile moved to the top bar (top-right); hidden from the bottom bar but still routable. */}
+      {/* Removed from the user flow — the platform handles all of this now, but the
+          routes remain so deep links and background logic don't break. */}
+      <Tabs.Screen name="chat" options={{ href: null }} />
+      <Tabs.Screen name="professionals" options={{ href: null }} />
+      <Tabs.Screen name="messages" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ href: null }} />
     </Tabs>
   )

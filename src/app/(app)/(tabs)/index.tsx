@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Image } from 'expo-image'
@@ -6,75 +6,27 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { Picker } from '@react-native-picker/picker'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Button } from '../../../components/Button'
 import { ListingCard } from '../../../components/ListingCard'
-import { StepTracker } from '../../../components/StepTracker'
-import { ProfileCoachPopup, ProfileBanner } from '../../../components/ProfileNudge'
-import { useAuth } from '../../../auth/AuthProvider'
 import { useJourney } from '../../../journey/useJourney'
-import { profileComplete } from '../../../journey/requirements'
-import { LISTINGS, type Listing } from '../../../lib/listings'
-import { computeFit } from '../../../lib/fit'
-import type { Profile } from '../../../lib/types'
+import { LISTINGS } from '../../../lib/listings'
 import { card, cardShadow, colors, fonts, radius, spacing, type } from '../../../theme/tokens'
 
 const HERO_IMG =
   'https://images.unsplash.com/photo-1535498730771-e735b998cd64?auto=format&fit=crop&w=1900&q=80'
 
-function sortByFit(items: Listing[], profile: Profile | null): Listing[] {
-  return items.slice().sort((a, b) => (computeFit(profile, b)?.score ?? 0) - (computeFit(profile, a)?.score ?? 0))
-}
-
-// Signature tags for the top few cards (north-star: Best fit / Newer build / Best value).
-function tagsFor(items: Listing[]): Record<string, string> {
-  const t: Record<string, string> = {}
-  if (items[0]) t[items[0].id] = 'Best fit'
-  const newest = items.filter((l) => !t[l.id]).sort((a, b) => b.year_built - a.year_built)[0]
-  if (newest) t[newest.id] = 'Newer build'
-  const value = items.filter((l) => !t[l.id]).sort((a, b) => a.price - b.price)[0]
-  if (value) t[value.id] = 'Best value'
-  return t
-}
-
 const CHIPS: { label: string; params: Record<string, string> }[] = [
-  { label: 'Condos in Brickell', params: { area: 'Brickell' } },
-  { label: 'Low flood risk', params: { flood: 'low' } },
+  { label: 'Brickell', params: { area: 'Brickell' } },
   { label: 'Under $500k', params: { max: '490000' } },
   { label: '2+ beds', params: { beds: '2' } },
 ]
 
 export default function HomeTab() {
-  const { data } = useJourney()
-  const { session } = useAuth()
+  const { mode } = useJourney()
   const router = useRouter()
-  const profile = data.profile
-  const hasProfile = profileComplete(profile)
 
   const [price, setPrice] = useState('')
   const [beds, setBeds] = useState('')
-
-  // Profile nudge: a coach popup pointing at the profile icon until the buyer acts,
-  // then a persistent top banner while their profile is still incomplete.
-  const uid = session?.user.id
-  const [coachDismissed, setCoachDismissed] = useState<boolean | null>(null)
-  useEffect(() => {
-    if (!uid) return
-    let active = true
-    AsyncStorage.getItem(`profileCoachDismissed:${uid}`).then((v) => { if (active) setCoachDismissed(v === '1') })
-    return () => { active = false }
-  }, [uid])
-  const dismissCoach = () => {
-    setCoachDismissed(true)
-    if (uid) void AsyncStorage.setItem(`profileCoachDismissed:${uid}`, '1')
-  }
-  const goProfile = () => { dismissCoach(); router.push('/profile') }
-  const showCoach = !hasProfile && coachDismissed === false
-  const showBanner = !hasProfile && coachDismissed === true
-
-  const sorted = useMemo(() => sortByFit(LISTINGS, profile), [profile])
-  const shown = sorted.slice(0, 6)
-  const tags = useMemo(() => tagsFor(sorted), [sorted])
 
   const goSearch = () => {
     const params: Record<string, string> = {}
@@ -86,9 +38,16 @@ export default function HomeTab() {
   return (
     <SafeAreaView style={styles.safe} edges={[]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        {showBanner ? <ProfileBanner onPress={goProfile} /> : null}
+        {/* An active transaction is running — one tap back to the trip screen. */}
+        {mode === 'transaction' ? (
+          <Pressable onPress={() => router.push('/journey')} style={({ pressed }) => [styles.resume, pressed && styles.resumePressed]}>
+            <Ionicons name="pulse" size={16} color={colors.teal600} />
+            <Text style={styles.resumeText}>Your purchase is in progress</Text>
+            <Text style={styles.resumeLink}>View →</Text>
+          </Pressable>
+        ) : null}
 
-        {/* hero */}
+        {/* hero — "set your destination" */}
         <View style={styles.hero}>
           <Image source={{ uri: HERO_IMG }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
           <LinearGradient
@@ -98,14 +57,14 @@ export default function HomeTab() {
           <View style={styles.heroContent}>
             <Text style={styles.eyebrow}>MIAMI-DADE, FLORIDA</Text>
             <Text style={styles.heading}>
-              Find a home you can{'\n'}
-              <Text style={styles.headingItalic}>actually close on.</Text>
+              Where do you want to{'\n'}
+              <Text style={styles.headingItalic}>buy?</Text>
             </Text>
             <Text style={styles.subtitle}>
-              Homes matched to your situation, flood risk and financing up front. See your real fit before you fall in love.
+              Pick the property you want. We take it from there — financing, documents and the professionals — all the way to your title deed.
             </Text>
 
-            {/* search bar - compact */}
+            {/* search bar */}
             <View style={styles.searchCard}>
               <View style={styles.locationBox}>
                 <Ionicons name="location-outline" size={16} color={colors.teal600} />
@@ -129,7 +88,7 @@ export default function HomeTab() {
                   </Picker>
                 </View>
               </View>
-              <Button onPress={goSearch} fullWidth>Search</Button>
+              <Button onPress={goSearch} fullWidth>Find a property</Button>
             </View>
 
             {/* chips */}
@@ -147,41 +106,20 @@ export default function HomeTab() {
           </View>
         </View>
 
-        {/* journey progress tracker */}
-        <View style={styles.trackerSection}>
-          <StepTracker />
-        </View>
-
-        {/* listings */}
+        {/* plain, unranked list of available properties */}
         <View style={styles.section}>
-          {hasProfile ? <Text style={styles.matchedEyebrow}>MATCHED TO YOUR PROFILE</Text> : null}
-          <Text style={styles.sectionTitle}>Homes for you</Text>
-          <Text style={styles.sectionSub}>
-            {shown.length} of {LISTINGS.length} matches in Miami-Dade{hasProfile ? ', sorted by fit' : ''}
-          </Text>
-
-          {!hasProfile ? (
-            <Pressable
-              onPress={() => router.push('/profile')}
-              style={({ pressed }) => [styles.profilePrompt, pressed && styles.profilePromptPressed]}
-            >
-              <Text style={styles.profilePromptText}>Complete your profile to see your Fit score on every home.</Text>
-              <Text style={styles.profilePromptLink}>Build profile →</Text>
-            </Pressable>
-          ) : null}
+          <Text style={styles.sectionTitle}>Available properties</Text>
+          <Text style={styles.sectionSub}>{LISTINGS.length} properties in Miami-Dade</Text>
 
           <View style={styles.list}>
-            {shown.map((l) => (
+            {LISTINGS.map((l) => (
               <View key={l.id} style={styles.gridItem}>
-                <ListingCard listing={l} profile={profile} tag={tags[l.id]} />
+                <ListingCard listing={l} />
               </View>
             ))}
           </View>
         </View>
-
       </ScrollView>
-
-      {showCoach ? <ProfileCoachPopup onFill={goProfile} onDismiss={dismissCoach} /> : null}
     </SafeAreaView>
   )
 }
@@ -189,6 +127,14 @@ export default function HomeTab() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
   scroll: { paddingBottom: 96 },
+
+  resume: {
+    ...card, ...cardShadow, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+    marginHorizontal: spacing.xl, marginTop: spacing.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
+  },
+  resumePressed: { opacity: 0.9 },
+  resumeText: { flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.ink },
+  resumeLink: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.teal600 },
 
   hero: { overflow: 'hidden' },
   heroContent: { paddingHorizontal: spacing.xl, paddingTop: 56, paddingBottom: spacing['2xl'], alignItems: 'center' },
@@ -232,20 +178,9 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.sansMedium, fontSize: 13.5, color: colors.white },
 
   section: { paddingHorizontal: spacing.xl, paddingTop: spacing['4xl'], paddingBottom: spacing.xl },
-  matchedEyebrow: { fontFamily: fonts.sansBold, fontSize: 12.5, letterSpacing: 1.5, color: colors.teal600, marginBottom: spacing.sm },
   sectionTitle: { ...type.h1, fontSize: 32, lineHeight: 38 },
   sectionSub: { fontFamily: fonts.sans, fontSize: 15, color: colors.inkSoft, marginTop: 4 },
 
-  profilePrompt: {
-    ...card, marginTop: spacing.xl, paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
-    backgroundColor: colors.surface,
-  },
-  profilePromptPressed: { backgroundColor: colors.paper },
-  profilePromptText: { fontFamily: fonts.sans, fontSize: 14, color: colors.inkSoft },
-  profilePromptLink: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.teal600, marginTop: 4 },
-
   list: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: spacing.xl },
   gridItem: { width: '48%', marginBottom: spacing.lg },
-
-  trackerSection: { paddingHorizontal: spacing.xl, marginTop: spacing['2xl'] },
 })

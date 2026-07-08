@@ -1,107 +1,172 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useMemo } from 'react'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useLocalSearchParams } from 'expo-router'
+import { useRouter } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
 import { useJourney } from '../../../journey/useJourney'
-import { computeSteps, activeStepIndex, STEPS, type StepKey } from '../../../journey/steps'
-import { StepTracker } from '../../../components/StepTracker'
-import { StepPanel } from '../../../components/StepPanels'
-import { colors, fonts, spacing } from '../../../theme/tokens'
+import { computeSteps, activeStepIndex } from '../../../journey/steps'
+import { Ring } from '../../../components/Ring'
+import { Button } from '../../../components/Button'
+import { DeedBody } from '../deed'
+import { money } from '../../../lib/api'
+import { PLAN_STAGES, stageSubsteps } from '../../../lib/autopilot'
+import { colors, fonts, radius, spacing, card, cardShadow, type } from '../../../theme/tokens'
 
-// Steps that advance on their own when complete. Everything else waits for an
-// explicit Continue so the buyer can read the result before moving on.
-const AUTO = new Set<StepKey>(['select', 'gaps', 'financing'])
+const STAGE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
+  financing: 'card-outline',
+  documents: 'document-text-outline',
+  offer: 'send-outline',
+  contract: 'create-outline',
+  closing: 'business-outline',
+  deed: 'ribbon-outline',
+}
 
-// The guided journey hub. The tracker stays pinned at the top; below it, only the
-// current step's content is shown. Auto steps transition on completion; manual steps
-// show a Continue button. Tapping a completed step parks you on it to review.
+// Map the data-active journey step to a status-feed stage index, so a reloaded
+// in-progress deal still shows the right stage even if the live autoStage is reset.
+function stageFromData(activeStepKey: string): number {
+  switch (activeStepKey) {
+    case 'select':
+    case 'readiness':
+    case 'gaps':
+    case 'financing': return 0
+    case 'report': return 1
+    case 'offer': return 2
+    case 'contract': return 3
+    case 'close': return 4
+    default: return 5
+  }
+}
+
+// The Uber "trip in progress" screen. The user set the destination (the property);
+// the platform drives the whole deal. We show ONLY status, ETA and cost — no laws,
+// financing structures, professional pickers or checklists.
 export default function JourneyScreen() {
-  const { data } = useJourney()
-  const { focus } = useLocalSearchParams<{ focus?: string }>()
+  const { data, mode, plan, autoStage, autoSubstep } = useJourney()
+  const router = useRouter()
 
   const steps = useMemo(() => computeSteps(data), [data])
   const activeKey = steps[activeStepIndex(steps)].key
-  const idxOf = (k: StepKey) => STEPS.findIndex((s) => s.key === k)
-  const nextKeyOf = (k: StepKey) => STEPS[idxOf(k) + 1]?.key as StepKey | undefined
-  const labelOf = (k?: StepKey) => (k ? STEPS[idxOf(k)].label : undefined)
+  const recorded = data.journey?.stage_data?.deed?.recorded === true
 
-  // pinnedKey null => follow the data-active step. Set when parked on a manual step
-  // awaiting Continue. viewingKey => temporarily reviewing an earlier completed step.
-  const [pinnedKey, setPinnedKey] = useState<StepKey | null>(null)
-  const [viewingKey, setViewingKey] = useState<StepKey | null>(() => {
-    const f = focus as StepKey | undefined
-    if (f && STEPS.some((s) => s.key === f)) {
-      const s = steps.find((x) => x.key === f)
-      if (s && s.status === 'complete' && f !== activeKey) return f
-    }
-    return null
-  })
+  if (mode !== 'transaction') {
+    return (
+      <SafeAreaView style={styles.safe} edges={[]}>
+        <View style={styles.empty}>
+          <Text style={styles.emptyEmoji}>🏙️</Text>
+          <Text style={styles.emptyTitle}>No purchase in progress</Text>
+          <Text style={styles.emptyBody}>Pick the property you want and we’ll take it all the way to your title deed.</Text>
+          <View style={{ marginTop: spacing.lg }}>
+            <Button onPress={() => router.push('/')}>Choose a property</Button>
+          </View>
+        </View>
+      </SafeAreaView>
+    )
+  }
 
-  const cursorKey = pinnedKey ?? activeKey
-  const shownKey = viewingKey ?? cursorKey
-  const shownStep = steps.find((s) => s.key === shownKey)!
-  const reviewing = viewingKey !== null && viewingKey !== cursorKey
-
-  // Pin a manual step once it becomes active, so completing it doesn't auto-skip
-  // the review + Continue moment.
-  useEffect(() => {
-    if (viewingKey) return
-    if (pinnedKey === null && !AUTO.has(activeKey)) setPinnedKey(activeKey)
-  }, [pinnedKey, viewingKey, activeKey])
-
-  // Every step change opens at the top of the panel, not wherever the previous
-  // (possibly longer) step was scrolled to.
-  const scrollRef = useRef<ScrollView>(null)
-  useEffect(() => { scrollRef.current?.scrollTo({ y: 0, animated: false }) }, [shownKey])
-
-  // Selecting a new property restarts the journey - clear any parked/reviewing state
-  // so we don't linger on the previous property's final step.
-  const propId = data.property?.id
-  const lastProp = useRef(propId)
-  useEffect(() => {
-    if (propId === lastProp.current) return
-    lastProp.current = propId
-    setPinnedKey(null)
-    setViewingKey(null)
-  }, [propId])
-
-  // Returning from the professionals directory (?focus=<step>) re-opens that step.
-  const lastFocus = useRef(focus)
-  useEffect(() => {
-    if (focus === lastFocus.current) return
-    lastFocus.current = focus
-    const f = focus as StepKey | undefined
-    if (!f || !STEPS.some((s) => s.key === f)) return
-    const s = steps.find((x) => x.key === f)
-    if (!s) return
-    if (s.status === 'complete' && f !== activeKey) { setPinnedKey(null); setViewingKey(f) }
-    else { setViewingKey(null); setPinnedKey(!AUTO.has(f) && f !== activeKey ? f : null) }
-  }, [focus, steps, activeKey])
-
-  const onSelectStep = (k: StepKey) => setViewingKey(k === cursorKey ? null : k)
-  const advance = () => { setViewingKey(null); setPinnedKey(null) }
-
-  const showContinue = !reviewing && !AUTO.has(shownKey) && shownKey !== 'deed'
+  const stages = plan?.stages?.length ? plan.stages : PLAN_STAGES.map((s) => ({ ...s }))
+  const current = recorded ? stages.length : (autoStage >= 0 ? autoStage : stageFromData(activeKey))
+  const score = Math.round((Math.min(current, stages.length) / stages.length) * 100)
+  const band = recorded ? 'Complete' : current >= stages.length ? 'Finishing' : stages[current]?.label
 
   return (
     <SafeAreaView style={styles.safe} edges={[]}>
-      <View style={styles.trackerWrap}>
-        <StepTracker onSelectStep={onSelectStep} selectedKey={shownKey} />
-      </View>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {recorded ? (
+          <DeedBody />
+        ) : (
+          <>
+            <View style={styles.head}>
+              <Ring score={score} band={undefined} size={128} />
+              <Text style={styles.address} numberOfLines={2}>{data.property?.address}</Text>
+              <Text style={styles.now}>{band}</Text>
+            </View>
 
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {reviewing && (
-          <Pressable onPress={() => setViewingKey(null)} style={styles.resumeBar}>
-            <Text style={styles.resumeText}>
-              Reviewing a completed step · <Text style={styles.resumeLink}>Resume {labelOf(cursorKey)} →</Text>
+            {/* ETA + cost summary — the only figures the user sees. */}
+            <View style={styles.summary}>
+              <View style={styles.sumCol}>
+                <Text style={styles.sumLabel}>Est. time to deed</Text>
+                <Text style={[styles.sumValue, type.tnum]}>
+                  {plan?.timeline_days ? `~${Math.max(1, Math.round(plan.timeline_days / 7))} wks` : '—'}
+                </Text>
+              </View>
+              <View style={styles.sumDivider} />
+              <View style={styles.sumCol}>
+                <Text style={styles.sumLabel}>Closing cost</Text>
+                <Text style={[styles.sumValue, type.tnum]}>
+                  {plan?.closing_cost != null ? money(plan.closing_cost) : '—'}
+                </Text>
+              </View>
+              <View style={styles.sumDivider} />
+              <View style={styles.sumCol}>
+                <Text style={styles.sumLabel}>Platform fee</Text>
+                <Text style={[styles.sumValue, type.tnum]}>{plan ? money(plan.platform_fee) : '—'}</Text>
+              </View>
+            </View>
+
+            {/* Status feed — friendly stage labels, no substantive detail. */}
+            <View style={styles.feed}>
+              {stages.map((s, i) => {
+                const done = i < current
+                const active = i === current
+                return (
+                  <View key={s.key} style={styles.feedRow}>
+                    <View style={styles.feedRail}>
+                      <View style={[styles.dot, done && styles.dotDone, active && styles.dotActive]}>
+                        {done ? (
+                          <Ionicons name="checkmark" size={14} color={colors.white} />
+                        ) : active ? (
+                          <ActivityIndicator size="small" color={colors.white} />
+                        ) : (
+                          <Ionicons name={STAGE_ICON[s.key] ?? 'ellipse-outline'} size={13} color={colors.inkFaint} />
+                        )}
+                      </View>
+                      {i < stages.length - 1 ? <View style={[styles.line, done && styles.lineDone]} /> : null}
+                    </View>
+                    <View style={styles.feedBody}>
+                      <Text style={[styles.feedLabel, (done || active) && styles.feedLabelOn]}>{s.label}</Text>
+                      {active ? (
+                        <View style={styles.subList}>
+                          {stageSubsteps(s.key, plan).map((line, si) => {
+                            const subDone = si < autoSubstep
+                            const subActive = si === autoSubstep
+                            if (si > autoSubstep) return null   // reveal progressively
+                            return (
+                              <View key={si} style={styles.subRow}>
+                                {subDone ? (
+                                  <Ionicons name="checkmark-circle" size={13} color={colors.teal600} />
+                                ) : (
+                                  <ActivityIndicator size="small" color={colors.inkSoft} />
+                                )}
+                                <Text style={[styles.subText, subActive && styles.subTextActive]} numberOfLines={2}>
+                                  {line}
+                                </Text>
+                              </View>
+                            )
+                          })}
+                        </View>
+                      ) : (
+                        <Text style={styles.feedMeta}>{done ? 'Done' : 'Up next'}</Text>
+                      )}
+                    </View>
+                  </View>
+                )
+              })}
+            </View>
+
+            {plan?.professionals?.length ? (
+              <View style={styles.team}>
+                <Ionicons name="people-outline" size={15} color={colors.teal600} />
+                <Text style={styles.teamText}>
+                  {plan.professionals.length} licensed specialists working on your behalf
+                </Text>
+              </View>
+            ) : null}
+
+            <Text style={styles.footnote}>
+              Sit back — we handle financing, documents and every professional for you.
             </Text>
-          </Pressable>
+          </>
         )}
-        <StepPanel
-          step={shownStep}
-          onContinue={showContinue ? advance : undefined}
-          nextLabel={labelOf(nextKeyOf(cursorKey))}
-        />
       </ScrollView>
     </SafeAreaView>
   )
@@ -109,12 +174,51 @@ export default function JourneyScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.paper },
-  trackerWrap: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.sm },
-  scroll: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: 96 },
-  resumeBar: {
-    backgroundColor: colors.teal50, borderRadius: 12, paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
-    marginBottom: spacing.lg,
+  scroll: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: 96 },
+
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl },
+  emptyEmoji: { fontSize: 40 },
+  emptyTitle: { fontFamily: fonts.display, fontSize: 24, color: colors.ink, marginTop: spacing.md },
+  emptyBody: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.inkSoft, textAlign: 'center', marginTop: spacing.sm, maxWidth: 340 },
+
+  head: { alignItems: 'center', marginBottom: spacing.xl },
+  address: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.ink, textAlign: 'center', marginTop: spacing.lg },
+  now: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.teal600, marginTop: 4 },
+
+  summary: {
+    ...card, ...cardShadow, flexDirection: 'row', alignItems: 'stretch',
+    paddingVertical: spacing.lg, paddingHorizontal: spacing.md, marginBottom: spacing.xl,
   },
-  resumeText: { fontFamily: fonts.sans, fontSize: 13, color: colors.inkSoft },
-  resumeLink: { fontFamily: fonts.sansSemiBold, color: colors.teal600 },
+  sumCol: { flex: 1, alignItems: 'center' },
+  sumDivider: { width: 1, backgroundColor: colors.line },
+  sumLabel: { fontFamily: fonts.sansBold, fontSize: 9.5, letterSpacing: 0.3, textTransform: 'uppercase', color: colors.inkFaint, textAlign: 'center' },
+  sumValue: { fontFamily: fonts.sansExtraBold, fontSize: 17, color: colors.ink, marginTop: 5 },
+
+  feed: { ...card, ...cardShadow, padding: spacing.lg },
+  feedRow: { flexDirection: 'row', gap: spacing.md },
+  feedRail: { alignItems: 'center', width: 28 },
+  dot: {
+    width: 28, height: 28, borderRadius: radius.full, backgroundColor: colors.paper,
+    borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center',
+  },
+  dotDone: { backgroundColor: colors.teal600, borderColor: colors.teal600 },
+  dotActive: { backgroundColor: colors.ink, borderColor: colors.ink },
+  line: { width: 2, flex: 1, backgroundColor: colors.line, marginVertical: 2 },
+  lineDone: { backgroundColor: colors.teal600 },
+  feedBody: { flex: 1, paddingBottom: spacing.lg },
+  feedLabel: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.inkFaint },
+  feedLabelOn: { color: colors.ink },
+  feedMeta: { fontFamily: fonts.sans, fontSize: 12, color: colors.inkSoft, marginTop: 2 },
+  subList: { marginTop: spacing.sm, gap: 7 },
+  subRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  subText: { flex: 1, fontFamily: fonts.sans, fontSize: 12.5, lineHeight: 16, color: colors.inkSoft },
+  subTextActive: { fontFamily: fonts.sansSemiBold, color: colors.ink },
+
+  team: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.lg,
+    backgroundColor: colors.teal50, borderRadius: radius.lg, paddingHorizontal: spacing.lg, paddingVertical: spacing.md,
+  },
+  teamText: { flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.ink },
+
+  footnote: { fontFamily: fonts.sans, fontSize: 12.5, lineHeight: 18, color: colors.inkFaint, textAlign: 'center', marginTop: spacing.xl },
 })

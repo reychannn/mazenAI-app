@@ -24,6 +24,7 @@ export interface Profile {
   move_timeline: string | null
   complexity_score: number | null
   sections_done: Record<string, boolean>
+  onboarded?: boolean          // one-time buyer onboarding completed (0005)
 }
 
 export interface PropertyRow {
@@ -63,6 +64,10 @@ export interface Journey {
   report_generated: boolean
   stage_data: Record<string, Record<string, boolean>>
   primary_experts?: Record<string, string> // role -> expert_id (user's chosen primary)
+  // Autonomous flow (0005): the computed plan + the two headline figures shown to the user.
+  closing_cost?: number | null
+  timeline_days?: number | null
+  agent_plan?: TransactionPlan | null
 }
 
 export interface JourneyStageRow {
@@ -243,4 +248,49 @@ export interface LegalContext {
   domains?: string[]
   compliance_score?: number | null
   confidence?: string | null
+}
+
+// A professional the platform auto-assigned (the user never picks these).
+export interface PlanProfessional {
+  role: ProfessionalRole
+  expert_id: string
+  name: string | null
+  firm: string | null
+  cost: number          // illustrative role price folded into closing cost
+  cost_label?: string | null
+  eta_days: number
+  response?: string | null
+}
+
+// A packet the platform drafted and "sends" to a professional for signature.
+export interface PlanDraft {
+  role: string
+  subject: string
+  body: string
+  to?: string
+}
+
+// One platform-run stage of the transaction (shown as the status feed).
+export interface PlanStage {
+  key: string
+  label: string
+  eta_days: number
+}
+
+// The full autonomous run returned by POST /transaction/run. The user is shown
+// only closing_cost, platform_fee, timeline_days and the stage labels.
+export interface TransactionPlan {
+  closing_cost: number | null
+  cash_to_close?: FinanceEstimate['cash_to_close']
+  additional_costs?: number | null   // closing costs & taxes (excludes the down payment)
+  monthly_piti_range?: [number, number] | null
+  platform_fee: number
+  timeline_days: number
+  chosen_pathway: { key: string; name: string }
+  stages: PlanStage[]
+  professionals: PlanProfessional[]
+  drafts: PlanDraft[]
+  documents?: { key: string; label: string }[]   // docs the buyer provided up front
+  internal_flags?: string[]   // computed but NOT displayed to the user
+  live?: boolean
 }

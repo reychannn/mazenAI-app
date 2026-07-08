@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from .agents import finance
+from .agents.coordinator import run_transaction
 from .auth import verify_user
 from .config import get_settings
 from .orchestrator import run_turn
@@ -50,6 +51,11 @@ class PropertyLookupRequest(BaseModel):
 class FinanceEstimateRequest(BaseModel):
     property: dict = {}
     profile: Optional[dict] = None
+
+
+class TransactionRunRequest(BaseModel):
+    property_id: str
+    transaction_type: str = "BUY"
 
 
 @app.get("/health")
@@ -88,3 +94,12 @@ def property_lookup(req: PropertyLookupRequest, user_id: str = Depends(verify_us
 def finance_estimate(req: FinanceEstimateRequest, user_id: str = Depends(verify_user)) -> dict:
     """Deterministic finance numbers for a property + profile (no LLM). Fast."""
     return finance.estimate(req.profile, req.property)
+
+
+@app.post("/transaction/run")
+def transaction_run(req: TransactionRunRequest, user_id: str = Depends(verify_user)) -> dict:
+    """Autonomous "Uber for real estate" run: given a chosen property, the platform
+    picks the financing route, assigns professionals, drafts their packets, and
+    returns the full TransactionPlan (closing cost, timeline, stages) the app
+    animates through. The user makes no decisions. Live where keys exist, else mock."""
+    return run_transaction(user_id, req.property_id, req.transaction_type)

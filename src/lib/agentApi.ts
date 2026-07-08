@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient'
-import type { FinanceEstimate, LegalContext, LookupResult } from './types'
+import type { FinanceEstimate, LegalContext, LookupResult, TransactionPlan } from './types'
 
 // Client for the Python/FastAPI agent service (Persona / Finance / Legal via LangGraph).
 // The app authenticates to it with the SAME Supabase session it already holds:
@@ -80,4 +80,17 @@ export async function estimateFinance(
   profile?: Record<string, unknown> | null,
 ): Promise<FinanceEstimate> {
   return post<FinanceEstimate>('/finance-estimate', { property, profile: profile ?? null })
+}
+
+// The autonomous "Uber for real estate" run: given a chosen property, the platform
+// picks the financing route, assigns professionals, drafts their packets and returns
+// the full TransactionPlan the app animates through. The user makes no decisions.
+export async function runTransaction(
+  propertyId: string,
+  transactionType: 'BUY' | 'SELL' | 'LEASE' | 'REFINANCE' = 'BUY',
+): Promise<TransactionPlan> {
+  return post<TransactionPlan>('/transaction/run', {
+    property_id: propertyId,
+    transaction_type: transactionType,
+  })
 }

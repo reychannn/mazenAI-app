@@ -92,3 +92,19 @@ def get_property(property_id: str, user_id: str) -> Optional[dict[str, Any]]:
             "select * from properties where id = %s and user_id = %s",
             (property_id, user_id),
         ).fetchone()
+
+
+def list_experts() -> list[dict[str, Any]]:
+    """Read the seeded, read-only experts directory (the handoff surface).
+
+    Used by the autonomous coordinator to auto-assign professionals; the user
+    never sees this directory, so no user scoping is needed.
+    """
+    with connection() as conn:
+        return conn.execute("select * from experts order by role, sort").fetchall()
+
+
+def list_services() -> list[dict[str, Any]]:
+    """Read the seeded cost-transparency services (illustrative role prices)."""
+    with connection() as conn:
+        return conn.execute("select * from services order by sort").fetchall()

@@ -10,9 +10,13 @@ import {
 import { generateAnalysis, computeComplexity } from '../lib/analysis'
 import { REUSABLE_DOC_TEMPLATES } from '../lib/documents'
 import { lookupProperty } from '../lib/api'
+import { runTransaction, hasAgentApi } from '../lib/agentApi'
+import { buildMockPlan, ROLE_STAGE, STAGE_DELAY_MS, SUBSTEP_DELAY_MS, stageSubsteps } from '../lib/autopilot'
+import { CHECKLISTS } from './requirements'
 import type { Listing } from '../lib/listings'
 import type {
   Journey, Profile, PropertyRow, Gap, Handoff, Expert, StageKey, ProfessionalRole,
+  TransactionPlan,
 } from '../lib/types'
 
 interface JourneyCtx {
@@ -29,7 +33,7 @@ interface JourneyCtx {
   primaryExperts: Partial<Record<ProfessionalRole, string>>
   setPrimaryExpert: (role: ProfessionalRole, expertId: string) => void
   // mutations
-  saveProfile: (patch: Partial<Profile>, sectionsDone: Record<string, boolean>) => Promise<void>
+  saveProfile: (patch: Partial<Profile>, sectionsDone: Record<string, boolean>, onboarded?: boolean) => Promise<void>
   selectListing: (listing: Listing) => Promise<void>
   runAnalysis: () => Promise<void>
   resolveGap: (gapId: string, via: 'upload' | 'check', documentId?: string) => Promise<void>
@@ -38,6 +42,11 @@ interface JourneyCtx {
   generateReport: () => Promise<void>
   recordDeed: () => Promise<void>
   setChecklistItem: (stage: StageKey, itemId: string, value: boolean) => Promise<void>
+  // Autonomous "Uber for real estate" run: the platform drives the whole deal.
+  plan: TransactionPlan | null
+  autoStage: number            // index into plan.stages currently running (-1 before start)
+  autoSubstep: number          // index into the active stage's substeps (-1 = none yet)
+  runAutonomous: (providedDocs?: { key: string; label: string }[]) => Promise<void>
 }
 
 const Ctx = createContext<JourneyCtx | null>(null)
@@ -50,6 +59,14 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<JourneyData>(EMPTY)
   const [experts, setExperts] = useState<Expert[]>([])
   const [closedProperties, setClosedProperties] = useState<PropertyRow[]>([])
+  const [autoStage, setAutoStage] = useState(-1)
+  const [autoSubstep, setAutoSubstep] = useState(-1)
+  // The active TransactionPlan is held in provider state (not just on the journey row)
+  // so a background load()/reconcile can't wipe it — the agent_plan column may not be
+  // migrated, so a reload would otherwise return a journey without it and blank the
+  // closing cost / timeline on the Progress screen mid-run.
+  const [planState, setPlanState] = useState<TransactionPlan | null>(null)
+  const autoRunning = useRef(false)
 
   // `dataRef` is the authoritative, synchronously-updated copy of journey state so
   // rapid mutations (e.g. checking several checklist items quickly) always build on
@@ -128,15 +145,22 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
   }
 
   // ---- mutations -----------------------------------------------------------
-  const saveProfile = async (patch: Partial<Profile>, sectionsDone: Record<string, boolean>) => {
+  const saveProfile = async (patch: Partial<Profile>, sectionsDone: Record<string, boolean>, onboarded?: boolean) => {
     if (!uid) return
     const merged = { ...data.profile, ...patch } as Profile
-    await supabase.from('profiles').update({
+    const base = {
       ...patch,
       sections_done: { ...(data.profile?.sections_done ?? {}), ...sectionsDone },
       complexity_score: computeComplexity(merged),
       updated_at: new Date().toISOString(),
-    }).eq('user_id', uid)
+    }
+    const withFlag = onboarded === undefined ? base : { ...base, onboarded }
+    const { error } = await supabase.from('profiles').update(withFlag).eq('user_id', uid)
+    // The onboarded column may not exist yet (pre-0005) — retry without it so the
+    // profile still saves; the onboarding gate also falls back to profileComplete().
+    if (error && onboarded !== undefined) {
+      await supabase.from('profiles').update(base).eq('user_id', uid)
+    }
     await load()
   }
 
@@ -163,6 +187,7 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
 
   // The pivot to transaction mode. Refresh with live data, fall back to listing.
   const selectListing = async (listing: Listing) => {
+    setAutoStage(-1); setAutoSubstep(-1); setPlanState(null)  // a new property restarts the autonomous run
     let live: Partial<PropertyRow> = {}
     try {
       const r = await lookupProperty(`${listing.address}, ${listing.city}, FL ${listing.zip}`)
@@ -329,6 +354,77 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     patchJourney({ stage_data: sd })
   }
 
+  // The autonomous run. After a property is selected, the platform fetches the plan
+  // (live backend, or a local mock when the agent API isn't configured) and then
+  // drives every existing mutation itself on a compressed demo clock — the user
+  // taps nothing. Because it flows through the same mutations, the milestone/step
+  // machine, journey_stages and the Vault all stay truthful.
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const runAutonomous = async (providedDocs?: { key: string; label: string }[]) => {
+    if (autoRunning.current) return
+    const propId = dataRef.current.journey?.property_id
+    if (!propId) return
+    autoRunning.current = true
+    setAutoStage(0); setAutoSubstep(-1)
+    try {
+      let plan: TransactionPlan
+      try {
+        plan = hasAgentApi
+          ? await runTransaction(propId)
+          : buildMockPlan(dataRef.current.profile, dataRef.current.property, experts)
+      } catch {
+        plan = buildMockPlan(dataRef.current.profile, dataRef.current.property, experts)
+      }
+      if (providedDocs?.length) plan = { ...plan, documents: providedDocs }
+      setPlanState(plan)  // authoritative for the UI; survives load()/reconcile
+      patchJourney({ closing_cost: plan.closing_cost ?? null, timeline_days: plan.timeline_days, agent_plan: plan })
+
+      const engage = async (stage: StageKey) => {
+        for (const pro of plan.professionals.filter((p) => ROLE_STAGE[p.role] === stage)) {
+          const expert = experts.find((e) => e.id === pro.expert_id)
+          if (expert) await engageExpert(expert, stage)
+        }
+      }
+      const completeChecklist = async (stage: StageKey) => {
+        for (const item of CHECKLISTS[stage] ?? []) await setChecklistItem(stage, item.id, true)
+      }
+      // The state mutation each stage commits — run AFTER its substeps play, so the
+      // detailed activity is visible before the milestone/deed state flips.
+      const commit = async (key: string) => {
+        switch (key) {
+          case 'financing':
+            await runAnalysis()
+            for (const g of dataRef.current.gaps) if (!g.resolved) await resolveGap(g.id, 'check')
+            await selectFinancing(plan.chosen_pathway.key)
+            await engage('financing'); break
+          case 'documents':
+            await engage('gaps'); await generateReport(); break
+          case 'offer':
+            await engage('offer'); await completeChecklist('offer'); break
+          case 'contract':
+            await engage('contract'); await completeChecklist('contract'); break
+          case 'closing':
+            await engage('closing'); await completeChecklist('closing'); break
+          case 'deed':
+            await recordDeed(); break
+        }
+      }
+
+      // Walk each stage: play its granular substeps, then commit its state.
+      for (let i = 0; i < plan.stages.length; i++) {
+        const key = plan.stages[i].key
+        setAutoStage(i); setAutoSubstep(-1)
+        const subs = stageSubsteps(key, plan)
+        for (let j = 0; j < subs.length; j++) { setAutoSubstep(j); await sleep(SUBSTEP_DELAY_MS) }
+        await commit(key)
+        await sleep(STAGE_DELAY_MS)
+      }
+      setAutoStage(plan.stages.length); setAutoSubstep(-1)
+    } finally {
+      autoRunning.current = false
+    }
+  }
+
   const value: JourneyCtx = {
     loading, data, experts, closedProperties,
     mode: ms.mode, milestones: ms.milestones, currentMilestone: ms.current, milestoneStatus,
@@ -336,6 +432,8 @@ export function JourneyProvider({ children }: { children: ReactNode }) {
     primaryExperts, setPrimaryExpert,
     saveProfile, selectListing, runAnalysis, resolveGap, selectFinancing, engageExpert,
     generateReport, recordDeed, setChecklistItem,
+    plan: planState ?? (data.journey?.agent_plan as TransactionPlan | null) ?? null,
+    autoStage, autoSubstep, runAutonomous,
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
