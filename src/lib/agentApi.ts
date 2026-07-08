@@ -41,18 +41,29 @@ async function authHeader(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+// Fail fast if the backend is unreachable/slow. Callers that fall back to a local
+// mock (property lookup, the autonomous run) must never hang the UI on the network.
+const REQUEST_TIMEOUT_MS = 8000
+
+async function post<T>(path: string, body: unknown, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   if (!BASE) throw new Error('Agent API URL not configured (EXPO_PUBLIC_AGENT_API_URL)')
-  const res = await fetch(`${BASE}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) {
-    const text = await res.text().catch(() => '')
-    throw new Error(`Agent API ${path} failed (${res.status}): ${text}`)
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  try {
+    const res = await fetch(`${BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    })
+    if (!res.ok) {
+      const text = await res.text().catch(() => '')
+      throw new Error(`Agent API ${path} failed (${res.status}): ${text}`)
+    }
+    return (await res.json()) as T
+  } finally {
+    clearTimeout(timer)
   }
-  return (await res.json()) as T
 }
 
 // Send one conversational turn to the orchestrator.

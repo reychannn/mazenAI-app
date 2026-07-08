@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -70,12 +70,7 @@ export default function JourneyScreen() {
               <Text style={styles.now}>{band}</Text>
             </View>
 
-            {/* Animated walk-home path — the avatar advances as each stage completes. */}
-            <View style={styles.pathCard}>
-              <JourneyPath stages={stages} current={current} />
-            </View>
-
-            {/* ETA + cost summary — the only figures the user sees. */}
+            {/* Headline figures card — on top: final closing cost + time to deed. */}
             <View style={styles.summary}>
               <View style={styles.sumCol}>
                 <Text style={styles.sumLabel}>Est. time to deed</Text>
@@ -97,34 +92,29 @@ export default function JourneyScreen() {
               </View>
             </View>
 
-            {/* Happening now — the active stage's live substeps. */}
-            {current < stages.length ? (
-              <View style={styles.activityCard}>
-                <View style={styles.activityHead}>
-                  <ActivityIndicator size="small" color={colors.teal600} />
-                  <Text style={styles.activityTitle} numberOfLines={1}>{stages[current]?.label}</Text>
-                </View>
-                <View style={styles.subList}>
-                  {stageSubsteps(stages[current].key, plan).map((line, si) => {
-                    if (si > autoSubstep) return null   // reveal progressively
-                    const subDone = si < autoSubstep
-                    const subActive = si === autoSubstep
-                    return (
-                      <View key={si} style={styles.subRow}>
-                        {subDone ? (
-                          <Ionicons name="checkmark-circle" size={14} color={colors.teal600} />
-                        ) : (
-                          <ActivityIndicator size="small" color={colors.inkSoft} />
-                        )}
-                        <Text style={[styles.subText, subActive && styles.subTextActive]} numberOfLines={2}>
-                          {line}
-                        </Text>
-                      </View>
-                    )
-                  })}
-                </View>
+            {/* Animated walk-home timeline — the character strolls each milestone. */}
+            <View style={styles.pathCard}>
+              <View style={styles.pathHead}>
+                <Text style={styles.pathTitle}>Your journey home</Text>
+                <Text style={styles.pathBadge}>
+                  {Math.min(current, stages.length)} of {stages.length}
+                </Text>
               </View>
-            ) : null}
+              <View style={styles.progressTrack}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    { width: `${Math.round((Math.min(current, stages.length) / stages.length) * 100)}%` },
+                  ]}
+                />
+              </View>
+              <JourneyPath
+                stages={stages}
+                current={current}
+                substeps={current < stages.length ? stageSubsteps(stages[current].key, plan) : []}
+                subCurrent={autoSubstep}
+              />
+            </View>
 
             {plan?.professionals?.length ? (
               <View style={styles.team}>
@@ -167,15 +157,16 @@ const styles = StyleSheet.create({
   sumLabel: { fontFamily: fonts.sansBold, fontSize: 9.5, letterSpacing: 0.3, textTransform: 'uppercase', color: colors.inkFaint, textAlign: 'center' },
   sumValue: { fontFamily: fonts.sansExtraBold, fontSize: 17, color: colors.ink, marginTop: 5 },
 
-  pathCard: { ...card, ...cardShadow, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, marginBottom: spacing.xl },
+  pathCard: { ...card, ...cardShadow, paddingTop: spacing.lg, paddingBottom: spacing.md, paddingHorizontal: spacing.lg, marginBottom: spacing.xl },
+  pathHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  pathTitle: { fontFamily: fonts.sansBold, fontSize: 14, color: '#16283f' },
+  pathBadge: {
+    fontFamily: fonts.sansBold, fontSize: 11, color: '#94a3b8',
+    backgroundColor: '#f1f5f6', paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.full, overflow: 'hidden',
+  },
+  progressTrack: { height: 7, backgroundColor: '#eef1f4', borderRadius: radius.full, overflow: 'hidden', marginTop: 10 },
+  progressFill: { height: '100%', backgroundColor: colors.teal600, borderRadius: radius.full },
 
-  activityCard: { ...card, ...cardShadow, padding: spacing.lg },
-  activityHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
-  activityTitle: { flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.ink },
-  subList: { gap: 7 },
-  subRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  subText: { flex: 1, fontFamily: fonts.sans, fontSize: 12.5, lineHeight: 16, color: colors.inkSoft },
-  subTextActive: { fontFamily: fonts.sansSemiBold, color: colors.ink },
 
   team: {
     flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.lg,

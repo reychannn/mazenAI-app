@@ -12,8 +12,8 @@ import type {
 // Pacing for the demo. Each stage plays several granular substeps so the user can
 // watch what's happening; a short beat separates stages. A real close takes weeks —
 // this compresses it while staying detailed.
-export const SUBSTEP_DELAY_MS = 2600
-export const STAGE_DELAY_MS = 900
+export const SUBSTEP_DELAY_MS = 1200
+export const STAGE_DELAY_MS = 500
 
 // Which transaction stage each auto-assigned professional is engaged at. Maps the
 // professional role to the StageKey the existing handoff/journey machine expects.
