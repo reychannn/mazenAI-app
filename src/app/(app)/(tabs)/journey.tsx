@@ -5,21 +5,12 @@ import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useJourney } from '../../../journey/useJourney'
 import { computeSteps, activeStepIndex } from '../../../journey/steps'
-import { Ring } from '../../../components/Ring'
+import { JourneyPath } from '../../../components/JourneyPath'
 import { Button } from '../../../components/Button'
 import { DeedBody } from '../deed'
 import { money } from '../../../lib/api'
 import { PLAN_STAGES, stageSubsteps } from '../../../lib/autopilot'
 import { colors, fonts, radius, spacing, card, cardShadow, type } from '../../../theme/tokens'
-
-const STAGE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
-  financing: 'card-outline',
-  documents: 'document-text-outline',
-  offer: 'send-outline',
-  contract: 'create-outline',
-  closing: 'business-outline',
-  deed: 'ribbon-outline',
-}
 
 // Map the data-active journey step to a status-feed stage index, so a reloaded
 // in-progress deal still shows the right stage even if the live autoStage is reset.
@@ -65,7 +56,6 @@ export default function JourneyScreen() {
 
   const stages = plan?.stages?.length ? plan.stages : PLAN_STAGES.map((s) => ({ ...s }))
   const current = recorded ? stages.length : (autoStage >= 0 ? autoStage : stageFromData(activeKey))
-  const score = Math.round((Math.min(current, stages.length) / stages.length) * 100)
   const band = recorded ? 'Complete' : current >= stages.length ? 'Finishing' : stages[current]?.label
 
   return (
@@ -76,9 +66,13 @@ export default function JourneyScreen() {
         ) : (
           <>
             <View style={styles.head}>
-              <Ring score={score} band={undefined} size={128} />
               <Text style={styles.address} numberOfLines={2}>{data.property?.address}</Text>
               <Text style={styles.now}>{band}</Text>
+            </View>
+
+            {/* Animated walk-home path — the avatar advances as each stage completes. */}
+            <View style={styles.pathCard}>
+              <JourneyPath stages={stages} current={current} />
             </View>
 
             {/* ETA + cost summary — the only figures the user sees. */}
@@ -103,55 +97,34 @@ export default function JourneyScreen() {
               </View>
             </View>
 
-            {/* Status feed — friendly stage labels, no substantive detail. */}
-            <View style={styles.feed}>
-              {stages.map((s, i) => {
-                const done = i < current
-                const active = i === current
-                return (
-                  <View key={s.key} style={styles.feedRow}>
-                    <View style={styles.feedRail}>
-                      <View style={[styles.dot, done && styles.dotDone, active && styles.dotActive]}>
-                        {done ? (
-                          <Ionicons name="checkmark" size={14} color={colors.white} />
-                        ) : active ? (
-                          <ActivityIndicator size="small" color={colors.white} />
+            {/* Happening now — the active stage's live substeps. */}
+            {current < stages.length ? (
+              <View style={styles.activityCard}>
+                <View style={styles.activityHead}>
+                  <ActivityIndicator size="small" color={colors.teal600} />
+                  <Text style={styles.activityTitle} numberOfLines={1}>{stages[current]?.label}</Text>
+                </View>
+                <View style={styles.subList}>
+                  {stageSubsteps(stages[current].key, plan).map((line, si) => {
+                    if (si > autoSubstep) return null   // reveal progressively
+                    const subDone = si < autoSubstep
+                    const subActive = si === autoSubstep
+                    return (
+                      <View key={si} style={styles.subRow}>
+                        {subDone ? (
+                          <Ionicons name="checkmark-circle" size={14} color={colors.teal600} />
                         ) : (
-                          <Ionicons name={STAGE_ICON[s.key] ?? 'ellipse-outline'} size={13} color={colors.inkFaint} />
+                          <ActivityIndicator size="small" color={colors.inkSoft} />
                         )}
+                        <Text style={[styles.subText, subActive && styles.subTextActive]} numberOfLines={2}>
+                          {line}
+                        </Text>
                       </View>
-                      {i < stages.length - 1 ? <View style={[styles.line, done && styles.lineDone]} /> : null}
-                    </View>
-                    <View style={styles.feedBody}>
-                      <Text style={[styles.feedLabel, (done || active) && styles.feedLabelOn]}>{s.label}</Text>
-                      {active ? (
-                        <View style={styles.subList}>
-                          {stageSubsteps(s.key, plan).map((line, si) => {
-                            const subDone = si < autoSubstep
-                            const subActive = si === autoSubstep
-                            if (si > autoSubstep) return null   // reveal progressively
-                            return (
-                              <View key={si} style={styles.subRow}>
-                                {subDone ? (
-                                  <Ionicons name="checkmark-circle" size={13} color={colors.teal600} />
-                                ) : (
-                                  <ActivityIndicator size="small" color={colors.inkSoft} />
-                                )}
-                                <Text style={[styles.subText, subActive && styles.subTextActive]} numberOfLines={2}>
-                                  {line}
-                                </Text>
-                              </View>
-                            )
-                          })}
-                        </View>
-                      ) : (
-                        <Text style={styles.feedMeta}>{done ? 'Done' : 'Up next'}</Text>
-                      )}
-                    </View>
-                  </View>
-                )
-              })}
-            </View>
+                    )
+                  })}
+                </View>
+              </View>
+            ) : null}
 
             {plan?.professionals?.length ? (
               <View style={styles.team}>
@@ -194,22 +167,12 @@ const styles = StyleSheet.create({
   sumLabel: { fontFamily: fonts.sansBold, fontSize: 9.5, letterSpacing: 0.3, textTransform: 'uppercase', color: colors.inkFaint, textAlign: 'center' },
   sumValue: { fontFamily: fonts.sansExtraBold, fontSize: 17, color: colors.ink, marginTop: 5 },
 
-  feed: { ...card, ...cardShadow, padding: spacing.lg },
-  feedRow: { flexDirection: 'row', gap: spacing.md },
-  feedRail: { alignItems: 'center', width: 28 },
-  dot: {
-    width: 28, height: 28, borderRadius: radius.full, backgroundColor: colors.paper,
-    borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center',
-  },
-  dotDone: { backgroundColor: colors.teal600, borderColor: colors.teal600 },
-  dotActive: { backgroundColor: colors.ink, borderColor: colors.ink },
-  line: { width: 2, flex: 1, backgroundColor: colors.line, marginVertical: 2 },
-  lineDone: { backgroundColor: colors.teal600 },
-  feedBody: { flex: 1, paddingBottom: spacing.lg },
-  feedLabel: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.inkFaint },
-  feedLabelOn: { color: colors.ink },
-  feedMeta: { fontFamily: fonts.sans, fontSize: 12, color: colors.inkSoft, marginTop: 2 },
-  subList: { marginTop: spacing.sm, gap: 7 },
+  pathCard: { ...card, ...cardShadow, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, marginBottom: spacing.xl },
+
+  activityCard: { ...card, ...cardShadow, padding: spacing.lg },
+  activityHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
+  activityTitle: { flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.ink },
+  subList: { gap: 7 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   subText: { flex: 1, fontFamily: fonts.sans, fontSize: 12.5, lineHeight: 16, color: colors.inkSoft },
   subTextActive: { fontFamily: fonts.sansSemiBold, color: colors.ink },
